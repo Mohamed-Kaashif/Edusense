@@ -61,7 +61,7 @@ def load_master_data():
         if not os.path.exists(DATA_DIR): os.makedirs(DATA_DIR)
         data = {
             'student_id': ['S1001', 'S1002', 'S1003', 'S1004', 'S1005'],
-            'name': ['Alice Johnson', 'Bob Smith', 'Charlie Brown', 'Diana Prince', 'Evan Green'],
+            'name': ['Mohamed Kaashif', 'Kavita', 'Neha H R', 'Sameena', 'Mohammmed Kamil'],
             'face_encoding': ['[]', '[]', '[]', '[]', '[]'], # MUST be a string representation of an empty list
             'attendance_count': [45, 30, 49, 20, 48],
             'total_days': [50, 50, 50, 50, 50],
@@ -180,85 +180,115 @@ def webcam():
 
 @app.route('/mobile_face_feed')
 def mobile_face_feed():
-    camera = get_camera_instance(MOBILE_STREAM_URL) 
-    
+    camera = get_camera_instance(MOBILE_STREAM_URL)
+
     frame_counter = 0
     current_name = "Detecting..."
-    current_box = None 
-    PROCESS_SCALE_FACTOR = 0.5 # Process a smaller image for speed
+    current_box = None
+    last_logged = {}  # Prevent duplicate logging
+    PROCESS_SCALE_FACTOR = 0.5
+
+    def log_attendance(name):
+        """Write attendance instantly when recognized."""
+        today = datetime.now().strftime("%Y-%m-%d")
+        log_file = os.path.join(DATA_DIR, f"attendance_{today}.csv")
+
+        # Load or create attendance sheet
+        if os.path.exists(log_file):
+            df = pd.read_csv(log_file)
+        else:
+            df = pd.DataFrame(columns=['student_id', 'name', 'timestamp', 'status'])
+
+        # Get student ID from master file
+        master_df = load_master_data()
+        row = master_df[master_df['name'] == name]
+        if row.empty:
+            return  # Unknown face
+
+        student_id = row.iloc[0]['student_id']
+
+        # Prevent duplicate logging
+        if student_id in last_logged:
+            return
+
+        # Check if already logged today
+        if not df[df['student_id'] == student_id].empty:
+            last_logged[student_id] = True
+            return
+
+        # Create new entry
+        new_entry = {
+            'student_id': student_id,
+            'name': name,
+            'timestamp': datetime.now().strftime("%H:%M:%S"),
+            'status': 'Present'
+        }
+
+        df = pd.concat([df, pd.DataFrame([new_entry])], ignore_index=True)
+        df.to_csv(log_file, index=False)
+        last_logged[student_id] = True
+        print(f"[ATTENDANCE LOGGED] {name} - {new_entry['timestamp']}")
 
     def generate():
         nonlocal frame_counter, current_name, current_box
-        
+
         while True:
-            frame = camera.get_frame() 
+            frame = camera.get_frame()
             frame_counter += 1
-            
-            if frame is None or face_detector.empty():
-                blank_image = np.zeros((480, 640, 3), dtype=np.uint8)
-                cv2.putText(blank_image, "STREAM OFFLINE/LOADING ASSETS...", (50, 240), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
-                _, buffer = cv2.imencode('.jpg', blank_image)
-                frame_bytes = buffer.tobytes()
-            else:
-                H, W = frame.shape[:2]
-                processed_frame = frame.copy()
-                
-                # --- STRATEGY: Detection/Recognition every 10th frame (Low-CPU) ---
-                if frame_counter % 10 == 0:
-                    small_frame = cv2.resize(frame, (0, 0), fx=PROCESS_SCALE_FACTOR, fy=PROCESS_SCALE_FACTOR)
-                    
-                    # 1. Detection (Haar Cascade)
-                    faces = face_detector.detectMultiScale(cv2.cvtColor(small_frame, cv2.COLOR_BGR2GRAY), scaleFactor=1.1, minNeighbors=5, minSize=(20, 20))
-                    
-                    current_box = None # Reset box/name if no face is found
-                    current_name = "Unknown"
-                    
-                    if len(faces) > 0:
-                        recognition_locations = []
-                        # Take the first detected face for simplicity
-                        (x, y, w, h) = faces[0] 
-                        
-                        # Scale the box up to original size (H, W) for drawing
-                        x, y, w, h = [int(v / PROCESS_SCALE_FACTOR) for v in (x, y, w, h)]
-                        top, right, bottom, left = y, x + w, y + h, x
-                        recognition_locations.append((top, right, bottom, left))
-                        current_box = (top, right, bottom, left) # Cache box
-                        
-                        # 2. Encoding and Recognition
-                        face_encodings = face_recognition.face_encodings(frame, recognition_locations)
-                        
-                        if face_encodings:
-                            face_encoding = face_encodings[0]
-                            if known_face_encodings:
-                                matches = face_recognition.compare_faces(known_face_encodings, face_encoding)
-                                
-                                if True in matches:
-                                    match_index = matches.index(True)
-                                    current_name = known_face_names[match_index]
-                                else:
-                                    current_name = "Unknown"
-                    
-                    frame_counter = 0 # Reset counter
 
-                # 3. Draw Box and Name Tag (Uses cached data on every frame)
-                if current_box:
-                    top, right, bottom, left = current_box
-                    # Draw box
-                    cv2.rectangle(processed_frame, (left, top), (right, bottom), (0, 255, 0), 2)
-                    # Draw label background
-                    cv2.rectangle(processed_frame, (left, bottom - 35), (right, bottom), (0, 255, 0), cv2.FILLED)
-                    # Draw name
-                    cv2.putText(processed_frame, current_name, (left + 6, bottom - 6), cv2.FONT_HERSHEY_DUPLEX, 1.0, (0, 0, 0), 1)
+            if frame is None:
+                continue
 
-                # Encode the resulting frame
-                _, buffer = cv2.imencode('.jpg', processed_frame)
-                frame_bytes = buffer.tobytes()
+            processed_frame = frame.copy()
 
-            yield (b'--frame\r\n' + b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
-            
-            time.sleep(0.001) 
+            # Recognition every 10 frames
+            if frame_counter % 10 == 0:
+                small = cv2.resize(frame, (0, 0), fx=PROCESS_SCALE_FACTOR, fy=PROCESS_SCALE_FACTOR)
+                grey = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+
+                faces = face_detector.detectMultiScale(grey, scaleFactor=1.1, minNeighbors=5, minSize=(20, 20))
+                current_box = None
+                current_name = "Unknown"
+
+                if len(faces) > 0:
+                    (x, y, w, h) = faces[0]
+                    x, y, w, h = [int(v / PROCESS_SCALE_FACTOR) for v in (x, y, w, h)]
+                    top, right, bottom, left = y, x + w, y + h, x
+                    current_box = (top, right, bottom, left)
+
+                    enc = face_recognition.face_encodings(frame, [(top, right, bottom, left)])
+                    if enc:
+                        face_enc = enc[0]
+
+                        if known_face_encodings:
+                            matches = face_recognition.compare_faces(known_face_encodings, face_enc)
+                            if True in matches:
+                                idx = matches.index(True)
+                                current_name = known_face_names[idx]
+
+                                # 🔥 REAL-TIME ATTENDANCE LOGGING
+                                log_attendance(current_name)
+
+                frame_counter = 0
+
+            # draw box
+            if current_box:
+                top, right, bottom, left = current_box
+                cv2.rectangle(processed_frame, (left, top), (right, bottom), (0, 255, 0), 2)
+                cv2.rectangle(processed_frame, (left, bottom - 35), (right, bottom), (0, 255, 0), cv2.FILLED)
+                cv2.putText(processed_frame, current_name, (left + 6, bottom - 6),
+                            cv2.FONT_HERSHEY_DUPLEX, 1.0, (0, 0, 0), 1)
+
+            _, buffer = cv2.imencode('.jpg', processed_frame)
+            frame_bytes = buffer.tobytes()
+
+            yield (b'--frame\r\n'
+                   b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
+
+            time.sleep(0.001)
 
     return Response(generate(), mimetype='multipart/x-mixed-replace; boundary=frame')
+
 
 
 @app.route('/attendance')
