@@ -1,10 +1,11 @@
+# --- core_logic/dropout_risk_model.py (Updated) ---
+
 import pandas as pd
 import os
 import pickle
-import numpy as np # Needed for mathematical operations
+import numpy as np
 
 # --- Configuration ---
-# Define the relative path to the model file
 MODEL_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'dropout_model.pkl')
 
 # Define column lists for mandatory type casting
@@ -12,13 +13,27 @@ CATEGORICAL_COLUMNS = ['parental_education', 'department', 'gender']
 INTEGER_COLUMNS = ['scholarship', 'sports_participation', 'extra_curricular', 'total_activities', 'past_failures', 'attendance_count', 'total_days', 'assignments_submitted', 'projects_completed']
 NUMERIC_COLUMNS_FOR_CLEANING = ['age', 'cgpa', 'family_income', 'study_hours_per_week']
 
-# Define the FULL list of features expected by your trained model (excluding 'attendance_count' and 'total_days' if they are only used to calculate 'attendance_rate')
-# Note: 'attendance_rate' is a derived feature
+# Define the FULL list of features expected by your trained model
+# NOTE: THIS LIST MUST BE IN THE EXACT SAME ORDER AS USED IN train_model.py's ColumnTransformer!
 REQUIRED_COLUMNS = [
-    'sports_participation', 'family_income', 'scholarship', 'cgpa', 'gender', 
-    'projects_completed', 'department', 'past_failures', 'study_hours_per_week', 
-    'total_activities', 'parental_education', 'extra_curricular', 'age', 
-    'attendance_rate', 'assignments_submitted'
+    # Numerical Features (Order from train_model.py)
+    'age', 
+    'cgpa', 
+    'family_income', 
+    'past_failures', 
+    'study_hours_per_week', 
+    'assignments_submitted', 
+    'projects_completed', 
+    'total_activities', 
+    'attendance_rate', # Derived Feature
+    
+    # Categorical Features (Order from train_model.py)
+    'gender', 
+    'department', 
+    'scholarship', 
+    'parental_education', 
+    'extra_curricular',
+    'sports_participation' 
 ]
 
 # Global variable to hold the loaded model
@@ -44,8 +59,7 @@ def calculate_dropout_risk(master_df: pd.DataFrame) -> dict:
     if master_df.empty:
         return {"count": 0, "message": "No student data available."}
 
-    # --- STEP 1: CRITICAL DATA CLEANING/TYPE CASTING ---
-    # This block ensures data types are correct, resolving the 'isnan' TypeError.
+    # --- STEP 1: CRITICAL DATA CLEANING/TYPE CASTING (Unchanged) ---
     
     # 1. Cast Categorical Columns to String
     for col in CATEGORICAL_COLUMNS:
@@ -60,7 +74,7 @@ def calculate_dropout_risk(master_df: pd.DataFrame) -> dict:
     # 3. Cast General Numeric Columns and fill NaNs safely
     for col in NUMERIC_COLUMNS_FOR_CLEANING:
         if col in master_df.columns:
-            master_df[col] = pd.to_numeric(master_df[col], errors='coerce').fillna(0) # Keep as float/numeric type
+            master_df[col] = pd.to_numeric(master_df[col], errors='coerce').fillna(0)
             
     # 4. Calculate the required derived feature
     if 'attendance_count' in master_df.columns and 'total_days' in master_df.columns and master_df['total_days'].sum() > 0:
@@ -74,10 +88,11 @@ def calculate_dropout_risk(master_df: pd.DataFrame) -> dict:
 
     if DROPOUT_MODEL:
         try:
-            # Select the features exactly as expected by the model
-            features = master_df[REQUIRED_COLUMNS] 
+            # 🔥 FIX: Use the .reindex(columns=REQUIRED_COLUMNS) method to FORCE the DataFrame order
+            # This ensures the prediction data matches the training data order exactly.
+            features = master_df[REQUIRED_COLUMNS].reindex(columns=REQUIRED_COLUMNS)
             
-            # Fill remaining NaNs (should be minimal after Step 1)
+            # Fill remaining NaNs (for safety)
             features = features.fillna(0)
 
             # Run prediction
@@ -100,13 +115,15 @@ def calculate_dropout_risk(master_df: pd.DataFrame) -> dict:
             message = "MODEL EXECUTION FAILED."
             risk_count = 0
 
-    # --- STEP 3: FALLBACK LOGIC (If Model Failed to Load) ---
+    # --- STEP 3: FALLBACK LOGIC (Unchanged) ---
     else:
         # Fall back to simple attendance threshold if the model is not loaded
-        at_risk_students = master_df[master_df['attendance_rate'] < RISK_THRESHOLD]
-        risk_count = len(at_risk_students)
-        if risk_count > 0:
-            message = f"Mock risk alert: {at_risk_students.iloc[0]['name']} ({risk_count} total)"
+        # The attendance_rate calculation above already ran, so this is safe.
+        if 'attendance_rate' in master_df.columns:
+            at_risk_students = master_df[master_df['attendance_rate'] < RISK_THRESHOLD]
+            risk_count = len(at_risk_students)
+            if risk_count > 0:
+                message = f"Mock risk alert: {at_risk_students.iloc[0]['name']} ({risk_count} total)"
 
     # --- STEP 4: RETURN ---
     return {

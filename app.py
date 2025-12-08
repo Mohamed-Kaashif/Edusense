@@ -308,10 +308,89 @@ def students():
                                    columns=['student_id', 'name', 'attendance_count', 'total_days', 'cgpa', 'department'])
     return render_template('students.html', table_html=table_html)
 
+# --- ADD THIS NEW HELPER FUNCTION TO app.py ---
+
+def generate_report_data(master_df: pd.DataFrame):
+    """
+    Aggregates data for the Reports page: Attendance summary and detailed student risk/attendance.
+    """
+    if master_df.empty:
+        return {"summary": {}, "detail_html": "<tr><td colspan='5'>No student data to report.</td></tr>"}
+
+    # 1. Calculate Dropout Risk (to ensure risk_score is present)
+    risk_data = calculate_dropout_risk(master_df)
+    
+    # 2. Calculate Overall Attendance Metrics for Pie Chart
+    present_total = master_df['attendance_count'].sum()
+    total_possible = master_df['total_days'].sum()
+    absent_total = total_possible - present_total
+    
+    if total_possible == 0:
+        absent_total = 0
+    else:
+        absent_total = total_possible - present_total
+        
+    present_total = int(present_total)
+    absent_total = int(absent_total)
+    # Pie Chart Data (Attendance Summary)
+    pie_data = {
+        'data': [{
+            'labels': ['Days Present', 'Days Absent'],
+            'values': [present_total, absent_total],
+            'type': 'pie',
+            'hovertemplate': '%{label}<br>Count: %{value}<br>%{percent}<extra></extra>'
+        }],
+        'layout': {
+            'title': 'Overall Attendance Distribution',
+            'height': 300,
+            'margin': {'l': 30, 'r': 30, 'b': 30, 't': 50}
+        }
+    }
+    
+    # 3. Detailed Student Report Table
+    # Ensure all required columns exist, calculating attendance_rate if needed
+    if 'attendance_rate' not in master_df.columns:
+        master_df['attendance_rate'] = master_df['attendance_count'] / master_df['total_days']
+        
+    # Ensure risk_score is available (comes from calculate_dropout_risk)
+    if 'risk_score' not in master_df.columns:
+        master_df['risk_score'] = 0.0 # Placeholder if risk calculation failed
+
+    # Select and format columns for the report table
+    report_df = master_df[[
+        'student_id', 
+        'name', 
+        'attendance_rate', 
+        'attendance_count',
+        'risk_score'
+    ]].copy()
+    
+    # Format percentages and risk score for display
+    report_df['Attendance %'] = (report_df['attendance_rate'] * 100).map('{:.1f}%'.format)
+    report_df['Dropout Risk %'] = (report_df['risk_score'] * 100).map('{:.1f}%'.format)
+    report_df['Attendance Count'] = report_df['attendance_count'].astype(str)
+    
+    # Select final columns for HTML output
+    detail_df = report_df[['student_id', 'name', 'Attendance Count', 'Attendance %', 'Dropout Risk %']]
+    
+    detail_html = detail_df.to_html(classes='table table-striped table-hover', index=False)
+    
+    return {
+        "pie_json": json.dumps(pie_data),
+        "detail_html": detail_html
+    }
+
+
+# --- UPDATE the /reports ROUTE in app.py ---
 
 @app.route('/reports')
 def reports():
-    return render_template('reports.html')
+    master_df = load_master_data()
+    report_data = generate_report_data(master_df)
+    
+    return render_template('reports.html', report_data=report_data)
+
+
 
 
 @app.route('/api/chatbot', methods=['POST'])
