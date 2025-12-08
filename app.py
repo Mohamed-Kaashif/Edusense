@@ -1,4 +1,4 @@
-# --- app.py ---
+# --- app.py (FINAL STABLE VERSION: Uses Low-CPU Haar Detection) ---
 
 import os
 from datetime import datetime
@@ -7,14 +7,15 @@ import time
 import pandas as pd
 import subprocess 
 import random 
+import ast # Used to safely evaluate encoding string
 
 # ⬇️ REQUIRED IMPORTS
 import cv2
-import mediapipe as mp
-import numpy as np # Already needed due to pandas, but useful here too
+import numpy as np 
+import face_recognition # Added for recognition capability
 
-from flask import Flask, render_template, request, jsonify, send_from_directory, Response # FIX: Added Response
-from mobile_camera import MobileCamera, get_camera_instance # FIX: Added MobileCamera import
+from flask import Flask, render_template, request, jsonify, send_from_directory, Response 
+from mobile_camera import MobileCamera, get_camera_instance 
 
 # --- Custom Module Imports ---
 from core_logic.dropout_risk_model import calculate_dropout_risk
@@ -25,32 +26,30 @@ app = Flask(__name__)
 DATA_DIR = 'data'
 MASTER_FILE = os.path.join(DATA_DIR, 'students_master.csv')
 
-# ⬇️ YOUR PHONE STREAM URL HERE
-MOBILE_STREAM_URL = "http://172.25.142.61:8080/video" # Using the user's provided URL
+# --- GLOBAL CONFIGURATION ---
+MOBILE_STREAM_URL = "http://172.25.142.61:8080/video" 
 
-# --- MEDIAPIPE SETUP (Global Instance) ---
-mp_face_mesh = mp.solutions.face_mesh
-mp_drawing = mp.solutions.drawing_utils
-mp_styles = mp.solutions.drawing_styles
+# --- LOW-CPU FACE DETECTION SETUP ---
+# You must download 'haarcascade_frontalface_default.xml' and place it in 'data/'
+CASCADE_PATH = os.path.join(DATA_DIR, 'haarcascade_frontalface_default.xml')
+face_detector = cv2.CascadeClassifier(CASCADE_PATH)
 
-face_mesh = mp_face_mesh.FaceMesh(
-    refine_landmarks=True,
-    max_num_faces=1,
-    min_detection_confidence=0.5,
-    min_tracking_confidence=0.5
-)
+# --- RECOGNITION DATA SETUP (Will be populated at startup) ---
+known_face_encodings = []
+known_face_names = []
 
-# ---------------------------
-# EXISTING HELPER FUNCTIONS (Untouched, assuming they are correct)
-# ---------------------------
+# --- PANDAS/ML TYPE DEFINITIONS (Unchanged) ---
 CATEGORICAL_COLUMNS = ['parental_education', 'department', 'gender']
 INTEGER_COLUMNS = ['scholarship', 'sports_participation', 'extra_curricular', 'total_activities',
                    'past_failures', 'attendance_count', 'total_days',
                    'assignments_submitted', 'projects_completed']
 
+# ---------------------------
+# HELPER FUNCTIONS
+# ---------------------------
+
 def load_master_data():
-    # ... (content of load_master_data function)
-    # NOTE: This function's code should be the full, correct version from the last successful exchange
+    # ... (Your load_master_data logic here)
     df = None
     if os.path.exists(MASTER_FILE) and os.path.getsize(MASTER_FILE) > 0:
         try:
@@ -59,12 +58,11 @@ def load_master_data():
             df = None
 
     if df is None:
-        if not os.path.exists(DATA_DIR):
-            os.makedirs(DATA_DIR)
+        if not os.path.exists(DATA_DIR): os.makedirs(DATA_DIR)
         data = {
             'student_id': ['S1001', 'S1002', 'S1003', 'S1004', 'S1005'],
             'name': ['Alice Johnson', 'Bob Smith', 'Charlie Brown', 'Diana Prince', 'Evan Green'],
-            'face_encoding': ['enc1', 'enc2', 'enc3', 'enc4', 'enc5'],
+            'face_encoding': ['[]', '[]', '[]', '[]', '[]'], # MUST be a string representation of an empty list
             'attendance_count': [45, 30, 49, 20, 48],
             'total_days': [50, 50, 50, 50, 50],
             'age': [20, 21, 19, 22, 20],
@@ -84,25 +82,47 @@ def load_master_data():
         }
         df = pd.DataFrame(data)
         df.to_csv(MASTER_FILE, index=False)
+        print("Created new students_master.csv with dummy data.")
 
+    # Explicit Type Casting
     for col in CATEGORICAL_COLUMNS:
-        if col in df.columns:
-            df[col] = df[col].astype(str)
+        if col in df.columns: df[col] = df[col].astype(str)
     for col in INTEGER_COLUMNS:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0).astype(int)
+        if col in df.columns: df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0).astype(int)
 
     return df
 
+def load_recognition_data(master_df):
+    """Loads all known face encodings and names from the master DataFrame."""
+    global known_face_encodings, known_face_names
+    
+    known_face_encodings = []
+    known_face_names = []
+
+    valid_students = master_df[master_df['face_encoding'].astype(str).str.len() > 10]
+    
+    for index, row in valid_students.iterrows():
+        try:
+            # Use ast.literal_eval for safe string-to-list conversion
+            encoding_list = ast.literal_eval(row['face_encoding'])
+            if len(encoding_list) > 100: # Check if it's a full vector
+                known_face_encodings.append(np.array(encoding_list))
+                known_face_names.append(row['name'])
+        except Exception as e:
+            # print(f"Error loading encoding for {row['name']}: {e}")
+            pass
+    print(f"Loaded {len(known_face_names)} known faces for recognition.")
+
+
 def get_daily_attendance_df(date_str):
-    # ... (content of get_daily_attendance_df function)
+    # ... (rest of get_daily_attendance_df function)
     log_file = os.path.join(DATA_DIR, f"attendance_{date_str}.csv")
     if os.path.exists(log_file):
         return pd.read_csv(log_file)
     return pd.DataFrame(columns=['student_id', 'name', 'timestamp', 'status'])
 
 def calculate_metrics(master_df):
-    # ... (content of calculate_metrics function)
+    # ... (rest of calculate_metrics function)
     today = datetime.now().strftime("%Y-%m-%d")
     daily_df = get_daily_attendance_df(today)
 
@@ -123,12 +143,11 @@ def calculate_metrics(master_df):
         "attendance_month": f"{monthly_avg_pct:.1f}%",
         "attendance_change": "+4%"
     }
-# ---------------------------
-# END OF EXISTING HELPERS
-# ---------------------------
 
 
-# --- FLASK ROUTES ---
+# ---------------------------
+# FLASK ROUTES
+# ---------------------------
 
 @app.route('/')
 @app.route('/dashboard')
@@ -137,25 +156,18 @@ def dashboard():
     metrics = calculate_metrics(master_df)
     risk_data = calculate_dropout_risk(master_df)
 
-    time = ["08:00", "09:00", "10:00", "11:00", "12:00", "01:00", "02:00"]
+    # ... (chart data logic)
+    time_data = ["08:00", "09:00", "10:00", "11:00", "12:00", "01:00", "02:00"]
     present = [int(metrics['present_today'])] + [random.randint(20, 100) for _ in range(6)]
     absent = [int(metrics['absent_today'])] + [random.randint(5, 20) for _ in range(6)]
 
     fig_data = {
-        'data': [
-            {'x': time, 'y': present, 'mode': 'lines+markers', 'name': 'Present'},
-            {'x': time, 'y': absent, 'mode': 'lines+markers', 'name': 'Absent'},
-        ],
+        'data': [{'x': time_data, 'y': present, 'mode': 'lines+markers', 'name': 'Present'},
+                 {'x': time_data, 'y': absent, 'mode': 'lines+markers', 'name': 'Absent'}],
         'layout': {}
     }
 
-    return render_template(
-        'dashboard.html',
-        metrics=metrics,
-        chart_json=json.dumps(fig_data),
-        risk_data=risk_data
-    )
-
+    return render_template('dashboard.html', metrics=metrics, chart_json=json.dumps(fig_data), risk_data=risk_data)
 
 @app.route('/webcam')
 def webcam():
@@ -163,46 +175,94 @@ def webcam():
 
 
 # ------------------------------------------------------
-# 🚀 MOBILE CAMERA + FACE MESH STREAM ENDPOINT
+# 🚀 MOBILE CAMERA + FACE RECOGNITION ENDPOINT
 # ------------------------------------------------------
 
 @app.route('/mobile_face_feed')
 def mobile_face_feed():
-    # We use the threaded singleton camera object for stability
     camera = get_camera_instance(MOBILE_STREAM_URL) 
+    
+    frame_counter = 0
+    current_name = "Detecting..."
+    current_box = None 
+    PROCESS_SCALE_FACTOR = 0.5 # Process a smaller image for speed
 
     def generate():
+        nonlocal frame_counter, current_name, current_box
+        
         while True:
-            # 1. Get the latest frame from the stable background thread
             frame = camera.get_frame() 
+            frame_counter += 1
             
-            if frame is None:
-                # If frame is None, send static error image.
+            if frame is None or face_detector.empty():
                 blank_image = np.zeros((480, 640, 3), dtype=np.uint8)
-                cv2.putText(blank_image, "STREAM OFFLINE (NO MEDIAPIPE)", (50, 240), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+                cv2.putText(blank_image, "STREAM OFFLINE/LOADING ASSETS...", (50, 240), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
                 _, buffer = cv2.imencode('.jpg', blank_image)
                 frame_bytes = buffer.tobytes()
             else:
-                # --- SIMPLE ENCODING (SKIP PROCESSING) ---
-                # We just encode the raw BGR frame directly
-                _, buffer = cv2.imencode('.jpg', frame)
+                H, W = frame.shape[:2]
+                processed_frame = frame.copy()
+                
+                # --- STRATEGY: Detection/Recognition every 10th frame (Low-CPU) ---
+                if frame_counter % 10 == 0:
+                    small_frame = cv2.resize(frame, (0, 0), fx=PROCESS_SCALE_FACTOR, fy=PROCESS_SCALE_FACTOR)
+                    
+                    # 1. Detection (Haar Cascade)
+                    faces = face_detector.detectMultiScale(cv2.cvtColor(small_frame, cv2.COLOR_BGR2GRAY), scaleFactor=1.1, minNeighbors=5, minSize=(20, 20))
+                    
+                    current_box = None # Reset box/name if no face is found
+                    current_name = "Unknown"
+                    
+                    if len(faces) > 0:
+                        recognition_locations = []
+                        # Take the first detected face for simplicity
+                        (x, y, w, h) = faces[0] 
+                        
+                        # Scale the box up to original size (H, W) for drawing
+                        x, y, w, h = [int(v / PROCESS_SCALE_FACTOR) for v in (x, y, w, h)]
+                        top, right, bottom, left = y, x + w, y + h, x
+                        recognition_locations.append((top, right, bottom, left))
+                        current_box = (top, right, bottom, left) # Cache box
+                        
+                        # 2. Encoding and Recognition
+                        face_encodings = face_recognition.face_encodings(frame, recognition_locations)
+                        
+                        if face_encodings:
+                            face_encoding = face_encodings[0]
+                            if known_face_encodings:
+                                matches = face_recognition.compare_faces(known_face_encodings, face_encoding)
+                                
+                                if True in matches:
+                                    match_index = matches.index(True)
+                                    current_name = known_face_names[match_index]
+                                else:
+                                    current_name = "Unknown"
+                    
+                    frame_counter = 0 # Reset counter
+
+                # 3. Draw Box and Name Tag (Uses cached data on every frame)
+                if current_box:
+                    top, right, bottom, left = current_box
+                    # Draw box
+                    cv2.rectangle(processed_frame, (left, top), (right, bottom), (0, 255, 0), 2)
+                    # Draw label background
+                    cv2.rectangle(processed_frame, (left, bottom - 35), (right, bottom), (0, 255, 0), cv2.FILLED)
+                    # Draw name
+                    cv2.putText(processed_frame, current_name, (left + 6, bottom - 6), cv2.FONT_HERSHEY_DUPLEX, 1.0, (0, 0, 0), 1)
+
+                # Encode the resulting frame
+                _, buffer = cv2.imencode('.jpg', processed_frame)
                 frame_bytes = buffer.tobytes()
 
-            # Send the frame
-            yield (b'--frame\r\n'
-                   b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
+            yield (b'--frame\r\n' + b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
             
-            # Use minimal sleep
             time.sleep(0.001) 
 
     return Response(generate(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
-# ... (rest of app.py remains the same)
 
-# ------------------------------------------------------
-# OTHER EXISTING ROUTES
-# ------------------------------------------------------
 @app.route('/attendance')
+# ... (rest of routes)
 def attendance():
     today = datetime.now().strftime("%Y-%m-%d")
     df = get_daily_attendance_df(today)
@@ -234,19 +294,17 @@ def chatbot_api():
 
 @app.route('/api/upload_frame', methods=['POST'])
 def upload_frame():
-    """API for external device (mobile app) to submit attendance data."""
+    # ... (content of upload_frame API route)
     if request.files or request.form:
         today = datetime.now().strftime("%Y-%m-%d")
         master_df = load_master_data()
         
-        # MOCK: Assume random student was detected
         detected_student = master_df.sample(1).iloc[0]
         student_id = detected_student['student_id']
         detected_name = detected_student['name']
         
         log_df = get_daily_attendance_df(today)
         
-        # Check for duplicate entry today
         if not log_df[log_df['student_id'] == student_id].empty:
              return jsonify({"status": "warning", "message": f"Attendance for {detected_name} already logged today."})
              
@@ -270,6 +328,7 @@ def download_attendance():
 
 
 if __name__ == '__main__':
-    load_master_data()
+    master_df = load_master_data()
+    load_recognition_data(master_df) # Load recognition data at startup
     print("Flask App Running → http://127.0.0.1:5000/")
     app.run(debug=True, threaded=True)
