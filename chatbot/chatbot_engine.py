@@ -1,4 +1,4 @@
-# --- chatbot/chatbot_engine.py (Updated with Data Analytics) ---
+# --- chatbot/chatbot_engine.py (FINAL ROBUST VERSION) ---
 
 import pandas as pd
 import re
@@ -26,24 +26,26 @@ def get_bot_response(query: str, master_df: pd.DataFrame, daily_df: pd.DataFrame
         return f"Today: **{present_count}** present, **{absent_count}** absent (Total: {total_roster})."
 
     # Q4, Q5: Attendance performance above/below threshold
-    if "attendance above" in query or "attendance below" in query:
+    # Look for 'attendance' AND ('above' or 'below') in the query
+    if "attendance" in query and ("above" in query or "below" in query):
         
-        # 1. Extract the numerical percentage threshold from the query
-        match = re.search(r'(\d+)\s*%', query)
+        # 🔥 FIX: Use a looser regex to find a number, with or without a % sign
+        match = re.search(r'(\d+)', query) 
+        
         if not match:
-            return "Please specify the attendance percentage threshold you are asking about (e.g., 'attendance above 80%')."
+            return "Please specify the attendance percentage threshold you are asking about (e.g., 'attendance above 80' or 'attendance below 50%')."
         
+        # Use the matched number and convert it to a rate
         threshold = int(match.group(1)) / 100.0
         
-        # 2. Calculate attendance rate if not present (using master_df)
+        # Calculate attendance rate if not present (defensive check)
         if 'attendance_rate' not in master_df.columns:
-             # Defensively calculate the rate for analytical queries
              if master_df['total_days'].sum() > 0:
                  master_df['attendance_rate'] = master_df['attendance_count'] / master_df['total_days']
              else:
                  return "Cannot calculate attendance rate; no total days recorded."
 
-        # 3. Filter students
+        # Filter students
         if "above" in query:
             filtered_students = master_df[master_df['attendance_rate'] >= threshold]
             condition = f"above {threshold*100:.0f}%"
@@ -53,11 +55,10 @@ def get_bot_response(query: str, master_df: pd.DataFrame, daily_df: pd.DataFrame
 
         count = len(filtered_students)
         
-        # 4. Format Output
+        # Format Output
         if count == 0:
             return f"No students found with attendance {condition}."
         
-        # Limit the names list for readability
         names = filtered_students['name'].head(5).tolist() 
         name_list_str = ', '.join(names)
         

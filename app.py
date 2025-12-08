@@ -19,7 +19,7 @@ import face_recognition
 
 from flask import Flask, render_template, request, jsonify, send_from_directory, Response 
 from mobile_camera import MobileCamera, get_camera_instance 
-
+from datetime import datetime, timedelta
 # --- Custom Module Imports ---
 from core_logic.dropout_risk_model import calculate_dropout_risk
 from chatbot.chatbot_engine import get_bot_response
@@ -233,24 +233,68 @@ def generate_report_data(master_df: pd.DataFrame):
 # FLASK ROUTES
 # ---------------------------
 
+
 @app.route('/')
 @app.route('/dashboard')
 def dashboard():
-    master_df = load_master_data()
+    # 1. Load the data needed for the function
+    master_df = load_master_data() 
     metrics = calculate_metrics(master_df)
     risk_data = calculate_dropout_risk(master_df)
 
-    time_data = ["08:00", "09:00", "10:00", "11:00", "12:00", "01:00", "02:00"]
-    present = [int(metrics['present_today'])] + [random.randint(20, 100) for _ in range(6)]
-    absent = [int(metrics['absent_today'])] + [random.randint(5, 20) for _ in range(6)]
+    # 2. Call the helper function, passing the required master_df argument
+    historical_data = get_historical_attendance_data(master_df, days_back=7)
 
     fig_data = {
-        'data': [{'x': time_data, 'y': present, 'mode': 'lines+markers', 'name': 'Present'},
-                 {'x': time_data, 'y': absent, 'mode': 'lines+markers', 'name': 'Absent'}],
-        'layout': {}
+        'data': [
+            {'x': historical_data['labels'], 'y': historical_data['present'], 
+             'mode': 'lines+markers', 'name': 'Present'},
+            {'x': historical_data['labels'], 'y': historical_data['absent'], 
+             'mode': 'lines+markers', 'name': 'Absent'}
+        ],
+        'layout': {
+             'title': 'Attendance Trend (Last 7 Days)',
+             'yaxis': {'rangemode': 'tozero', 'title': 'Student Count'},
+             'xaxis': {'title': 'Date'}
+        }
     }
 
     return render_template('dashboard.html', metrics=metrics, chart_json=json.dumps(fig_data), risk_data=risk_data)
+
+def get_historical_attendance_data(master_df: pd.DataFrame, days_back=7):
+    """Loads and aggregates attendance data for the last N days."""
+    
+    # 1. Generate the last N days' date strings
+    # Starts from 6 days ago up to today (7 total days)
+    date_range = [datetime.now() - timedelta(days=i) for i in range(days_back - 1, -1, -1)]
+    date_labels = [dt.strftime("%b %d") for dt in date_range]
+    date_filenames = [dt.strftime("%Y-%m-%d") for dt in date_range]
+    
+    total_roster = len(master_df)
+    
+    daily_present = []
+    daily_absent = []
+    
+    # 2. Loop through each day and load the attendance log
+    for date_str in date_filenames:
+        log_file = os.path.join(DATA_DIR, f"attendance_{date_str}.csv")
+        
+        if os.path.exists(log_file):
+            # Use get_daily_attendance_df to ensure correct loading structure
+            df_log = get_daily_attendance_df(date_str) 
+            present_count = len(df_log['student_id'].unique())
+        else:
+            # If log file doesn't exist, assume 0 present
+            present_count = 0
+            
+        daily_present.append(present_count)
+        daily_absent.append(total_roster - present_count)
+        
+    return {
+        'labels': date_labels,
+        'present': daily_present,
+        'absent': daily_absent
+    }
 
 @app.route('/webcam')
 def webcam():
