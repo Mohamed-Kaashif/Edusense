@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="mb-4" style="font-weight: 700;">👥 Manage Students</h2>
+    <p class="lead text-muted">This is the master list of all students tracked by the system.</p>
+
+    <div class="card p-3 mt-4 table-custom">
+        <h4 class="mb-3">Student Roster</h4>
+        {% if table_html %}
+            <div class="table-responsive">
+                {{ table_html | safe }}
+            </div>
+        {% else %}
+            <div class="alert alert-warning" role="alert">
+                No master student data found.
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="mt-5">
+        <h4 style="font-weight: 600;">System Management Note</h4>
+        <p class="text-muted">To update the system, modify the <code>data/students_master.csv</code> file.</p>
+    </div>
+
+{% endblock %}

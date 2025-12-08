@@ -1,0 +1,6 @@
+student_id,name,face_encoding,attendance_count,total_days,age,cgpa,study_hours_per_week,assignments_submitted,projects_completed,past_failures,family_income,parental_education,department,gender,scholarship,sports_participation,extra_curricular,total_activities
+S1001,Alice Johnson,enc1,45,50,20,8.5,15,10,3,0,50000.0,Bachelors,CS,F,1,1,1,4
+S1002,Bob Smith,enc2,30,50,21,6.2,5,8,1,1,30000.0,High School,ME,M,0,0,0,1
+S1003,Charlie Brown,enc3,49,50,19,9.1,20,12,4,0,75000.0,Masters,CS,M,1,0,1,5
+S1004,Diana Prince,enc4,20,50,22,5.5,3,5,1,2,20000.0,High School,EE,F,0,1,0,2
+S1005,Evan Green,enc5,48,50,20,8.8,18,11,3,0,60000.0,Bachelors,EC,M,1,1,1,4

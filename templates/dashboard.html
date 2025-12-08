@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="mb-5" style="font-weight: 700;">Dashboard</h2>
+    <p class="lead text-muted">Quickly access the important data!</p>
+
+    <div class="row mb-5">
+        
+        <div class="col-md-3 mb-3">
+            <div class="card p-4">
+                <h6 class="card-title text-muted">Present | Today</h6>
+                <p class="text-xxl mb-1" style="color: var(--color-primary);">{{ metrics.present_today }}</p>
+                <span class="badge rounded-pill bg-success-light text-success">{{ metrics.present_change }}</span>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card p-4">
+                <h6 class="card-title text-muted">Absent | Today</h6>
+                <p class="text-xxl mb-1" style="color: var(--color-danger);">{{ metrics.absent_today }}</p>
+                <span class="badge rounded-pill bg-danger-light text-danger">{{ metrics.absent_change }}</span>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card p-4">
+                <h6 class="card-title text-muted">Attendance | This Month</h6>
+                <p class="text-xxl mb-1" style="color: #6c757d;">{{ metrics.attendance_month }}</p>
+                <span class="badge rounded-pill bg-info-light text-info">{{ metrics.attendance_change }}</span>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card p-4 card-risk"> 
+                <h6 class="card-title text-danger">🚨 Dropout Risk Alert</h6>
+                <p class="text-xxl mb-1" style="color: var(--color-danger);">{{ risk_data.count }}</p>
+                <p class="mt-2 mb-0 small text-dark">{{ risk_data.message }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <hr class="mb-5">
+
+    <h3 class="mb-4" style="font-weight: 600;">📈 Daily Attendance Trend</h3>
+    <div id="daily-attendance-chart" class="card p-3" style="min-height: 400px;"></div>
+
+    <script>
+        var chartData = {{ chart_json | safe }};
+        var config = {
+            displayModeBar: false, 
+            responsive: true 
+        };
+        
+        // Setting Plotly to Light Theme
+        if (chartData.layout) {
+            chartData.layout.template = "plotly_white"; 
+            chartData.layout.paper_bgcolor = 'white';
+            chartData.layout.plot_bgcolor = 'white';
+            chartData.layout.font = { color: '#333' };
+        }
+
+        Plotly.newPlot('daily-attendance-chart', chartData.data, chartData.layout, config);
+    </script>
+{% endblock %}

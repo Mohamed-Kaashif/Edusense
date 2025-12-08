@@ -1,0 +1,94 @@
+/*
+ * Custom styles for the EduSense Dashboard - Light Mode
+ */
+
+:root {
+    --color-bg-light: #F8F9FA;      /* Lighter background */
+    --color-bg-card: #FFFFFF;       /* Pure white cards */
+    --color-text-dark: #212529;     /* Dark text */
+    --color-primary: #5973e8;       /* Primary Blue/Purple */
+    --color-secondary: #00CC96;     /* Green for success */
+    --color-danger: #EF553B;        /* Red for alerts */
+}
+
+body {
+    background-color: var(--color-bg-light);
+    color: var(--color-text-dark);
+}
+
+/* --- Sidebar Styling --- */
+.sidebar {
+    background-color: var(--color-bg-card);
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+    border-right: 1px solid #dee2e6;
+}
+
+.sidebar-brand {
+    font-weight: 700;
+    color: var(--color-primary) !important;
+}
+
+.sidebar .nav-link {
+    color: var(--color-text-dark);
+    padding: 10px 15px;
+    margin-bottom: 5px;
+    border-radius: 10px;
+    transition: all 0.2s ease-in-out;
+}
+
+.sidebar .nav-link:hover {
+    background-color: #f0f0f0;
+}
+
+.sidebar .nav-link.active {
+    background-color: var(--color-primary); 
+    color: white !important;
+    font-weight: 600;
+}
+
+/* --- Main Content Styling --- */
+.main-content {
+    background-color: var(--color-bg-light);
+    padding-left: 30px !important;
+}
+
+/* --- Card Styling --- */
+.card {
+    background-color: var(--color-bg-card);
+    border: none;
+    border-radius: 15px; 
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); 
+    transition: transform 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.text-xxl {
+    font-size: 2.5rem;
+    font-weight: 700;
+}
+
+/* Risk Card Customization */
+.card-risk {
+    background: linear-gradient(135deg, #fff2f2, #ffe0e0);
+    border: 1px solid var(--color-danger);
+}
+
+/* Table styling */
+.table-custom {
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+.table-custom table {
+    background-color: white;
+}
+.table-custom th, .table-custom td {
+    border-color: #f1f1f1;
+}
+/* Custom badge for the light UI */
+.bg-success-light { background-color: #d4f8e5 !important; }
+.text-success { color: var(--color-secondary) !important; }
