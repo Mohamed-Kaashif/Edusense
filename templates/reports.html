@@ -2,56 +2,21 @@
 
 {% block content %}
     <h2 class="mb-4" style="font-weight: 700;">📊 Comprehensive Student Reports</h2>
-    <p class="lead text-muted">Detailed attendance records and dropout risk assessment for the entire cohort.</p>
-    
-    <div class="row">
-        <div class="col-md-6 mb-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">Overall Attendance Summary</h5>
-                </div>
-                <div class="card-body">
-                    <div id="attendance-pie-chart" style="height: 300px;"></div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-md-6 mb-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-info text-white">
-                    <h5 class="mb-0">Report Metrics Legend</h5>
-                </div>
-                <div class="card-body">
-                    <p class="card-text">This table provides a snapshot of each student's historical performance metrics used by the predictive model.</p>
-                    <ul>
-                        <li>**Attendance Count:** Total number of days marked present.</li>
-                        <li>**Attendance %:** Percentage of days attended relative to total days.</li>
-                        <li>**Dropout Risk %:** Likelihood of dropping out, as predicted by the ML model.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+    <p class="lead text-muted">Detailed attendance records and dropout risk assessment for the entire cohort. (Table is sorted by Risk - Highest to Lowest).</p>
     
     <hr>
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-secondary text-white">
-            <h5 class="mb-0">Detailed Student Attendance and Risk Report</h5>
+    <div class="card shadow-lg mb-4">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">🚨 Detailed Student Dropout Risk Report</h5>
         </div>
         <div class="card-body p-0">
             {{ report_data.detail_html | safe }}
         </div>
     </div>
 
-    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const pieData = JSON.parse({{ report_data.pie_json | safe }});
-            
-            if (pieData.data && pieData.data.length > 0) {
-                Plotly.newPlot('attendance-pie-chart', pieData.data, pieData.layout, {responsive: true, displayModeBar: false});
-            }
-        });
-    </script>
+    <div class="alert alert-info" role="alert">
+        <strong>Report Notes:</strong> The table above is sorted by **Dropout Risk %** (Highest to Lowest). Students with a high risk (e.g., above 50%) require immediate attention.
+    </div>
+    
 {% endblock %}

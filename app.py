@@ -405,6 +405,43 @@ def reports():
     
     return render_template('reports.html', report_data=report_data)
 
+# --- Replace generate_report_data(master_df) in app.py ---
+
+def generate_report_data(master_df: pd.DataFrame):
+    """
+    Aggregates data for the Reports page: Only the Detailed Risk Table is returned.
+    """
+    if master_df.empty:
+        return {"detail_html": "<tr><td colspan='5'>No student data to report.</td></tr>"}
+
+    # Simulate calculate_dropout_risk to ensure risk_score is present
+    risk_data = calculate_dropout_risk(master_df) 
+    
+    # --- Detailed Student Report Table ---
+    if 'attendance_rate' not in master_df.columns:
+        master_df['attendance_rate'] = master_df['attendance_count'] / master_df['total_days']
+    if 'risk_score' not in master_df.columns:
+        master_df['risk_score'] = 0.0
+
+    report_df = master_df[['student_id', 'name', 'attendance_rate', 'attendance_count', 'risk_score']].copy()
+    
+    # Format data for display
+    report_df['Attendance %'] = (report_df['attendance_rate'] * 100).map('{:.1f}%'.format)
+    report_df['Dropout Risk %'] = (report_df['risk_score'] * 100).map('{:.1f}%'.format)
+    report_df['Attendance Count'] = report_df['attendance_count'].astype(str)
+    
+    # Sort by Dropout Risk (Highest to Lowest) to make it look professional
+    report_df = report_df.sort_values(by='risk_score', ascending=False)
+    
+    # Select final columns
+    detail_df = report_df[['student_id', 'name', 'Attendance Count', 'Attendance %', 'Dropout Risk %']]
+    
+    # Generate HTML
+    detail_html = detail_df.to_html(classes='table table-striped table-hover table-sm', index=False)
+    
+    return {
+        "detail_html": detail_html
+    }
 
 @app.route('/attendance')
 def attendance():
