@@ -1,4 +1,4 @@
-# --- mobile_camera.py (Final Threaded Version) ---
+# --- mobile_camera.py (FINAL RESILIENT MJPEG PARSER) ---
 
 import cv2
 import requests
@@ -12,8 +12,8 @@ _camera_instance = None
 
 class MobileCamera:
     """
-    Manages a stable, continuous MJPEG stream connection in a background thread
-    with aggressive reconnection logic.
+    Manages a stable, persistent MJPEG stream connection in a background thread
+    with aggressive reconnection logic for the /video endpoint.
     """
     def __init__(self, stream_url):
         self.stream_url = stream_url
@@ -21,6 +21,7 @@ class MobileCamera:
         self.is_running = True
         self.thread = None
         self.lock = threading.Lock()
+        self.session = requests.Session() 
         
     def start(self):
         if self.thread is None:
@@ -32,11 +33,9 @@ class MobileCamera:
         while self.is_running:
             resp = None
             try:
-                # 1. Establish the persistent streaming connection
-                resp = requests.get(self.stream_url, stream=True, timeout=10)
+                resp = self.session.get(self.stream_url, stream=True, timeout=15)
                 resp.raise_for_status()
                 
-                # Extract boundary marker
                 content_type = resp.headers.get('Content-Type', '')
                 if 'boundary=' not in content_type:
                     raise ValueError("Stream headers incomplete (Missing MJPEG boundary).")
@@ -44,7 +43,6 @@ class MobileCamera:
                 boundary = content_type.split('boundary=')[1].encode()
                 buffer = b''
                 
-                # 2. Consume the stream continuously
                 for chunk in resp.iter_content(chunk_size=4096):
                     if not self.is_running:
                         break
@@ -70,9 +68,15 @@ class MobileCamera:
                 resp.close()
                 
             except RequestException as e:
-                print(f"Stream connection failed: {e}. Retrying immediately.")
+                print(f"[STREAM ERROR] Connection failed: {e}. Retrying.")
+                with self.lock:
+                    self.frame = None 
+                time.sleep(0.5) 
             except Exception as e:
-                print(f"Stream processing error: {e}. Retrying immediately.")
+                print(f"[STREAM ERROR] Parsing failure: {e}. Retrying.")
+                with self.lock:
+                    self.frame = None
+                time.sleep(0.5)
             finally:
                 if resp: resp.close()
                 time.sleep(0.1)
