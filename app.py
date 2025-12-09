@@ -1,14 +1,15 @@
-# --- app.py (FINAL STRUCTURED CODE - Resilient MJPEG Streaming) ---
+# --- app.py (FINAL INTEGRATED CODE) ---
 
 import os
-from datetime import datetime, timedelta
+from datetime import datetime
 import json
 import time
 import pandas as pd
 import subprocess 
 import random 
 import ast 
-import threading 
+import threading # <-- Added for file locking
+# You need to define the file lock globally for the helper function to use it
 FILE_LOCK = threading.Lock() 
 
 # ⬇️ REQUIRED IMPORTS
@@ -18,7 +19,7 @@ import face_recognition
 
 from flask import Flask, render_template, request, jsonify, send_from_directory, Response 
 from mobile_camera import MobileCamera, get_camera_instance 
-
+from datetime import datetime, timedelta
 # --- Custom Module Imports ---
 from core_logic.dropout_risk_model import calculate_dropout_risk
 from chatbot.chatbot_engine import get_bot_response
@@ -29,7 +30,6 @@ DATA_DIR = 'data'
 MASTER_FILE = os.path.join(DATA_DIR, 'students_master.csv')
 
 # --- GLOBAL CONFIGURATION ---
-# Confirmed to use the persistent video endpoint as requested
 MOBILE_STREAM_URL = "http://10.19.162.171:8080/video" 
 
 # --- LOW-CPU FACE DETECTION SETUP ---
@@ -47,7 +47,7 @@ INTEGER_COLUMNS = ['scholarship', 'sports_participation', 'extra_curricular', 't
                    'assignments_submitted', 'projects_completed']
 
 # ---------------------------
-# HELPER FUNCTIONS (ALL DEFINED HERE)
+# HELPER FUNCTIONS (Including the new logging helper)
 # ---------------------------
 
 def log_attendance_entry(student_id: str, student_name: str) -> dict:
@@ -57,6 +57,7 @@ def log_attendance_entry(student_id: str, student_name: str) -> dict:
     
     log_df = get_daily_attendance_df(today)
     
+    # Check for duplicate entry today
     if not log_df[log_df['student_id'] == student_id].empty:
         return {"status": "warning", "message": f"Attendance for {student_name} already logged today."}
         
@@ -64,6 +65,7 @@ def log_attendance_entry(student_id: str, student_name: str) -> dict:
                                'timestamp': datetime.now().strftime("%H:%M:%S"), 
                                'status': 'Present'}])
     
+    # 🔥 Use FILE_LOCK to prevent concurrency issues when writing to the CSV
     with FILE_LOCK: 
         log_df = pd.concat([log_df, new_entry], ignore_index=True)
         log_df.to_csv(log_file, index=False)
@@ -72,6 +74,7 @@ def log_attendance_entry(student_id: str, student_name: str) -> dict:
 
 
 def load_master_data():
+    # ... (Your load_master_data logic here, ensure face_encoding is loaded as string '[]')
     df = None
     if os.path.exists(MASTER_FILE) and os.path.getsize(MASTER_FILE) > 0:
         try:
@@ -113,6 +116,7 @@ def load_master_data():
     return df
 
 def load_recognition_data(master_df):
+    # ... (rest of load_recognition_data function)
     global known_face_encodings, known_face_names
     
     known_face_encodings = []
@@ -132,12 +136,14 @@ def load_recognition_data(master_df):
 
 
 def get_daily_attendance_df(date_str):
+    # ... (rest of get_daily_attendance_df function)
     log_file = os.path.join(DATA_DIR, f"attendance_{date_str}.csv")
     if os.path.exists(log_file):
         return pd.read_csv(log_file)
     return pd.DataFrame(columns=['student_id', 'name', 'timestamp', 'status'])
 
 def calculate_metrics(master_df):
+    # ... (rest of calculate_metrics function)
     today = datetime.now().strftime("%Y-%m-%d")
     daily_df = get_daily_attendance_df(today)
 
@@ -159,44 +165,16 @@ def calculate_metrics(master_df):
         "attendance_change": "+4%"
     }
 
-def get_historical_attendance_data(master_df: pd.DataFrame, days_back=7):
-    """Loads and aggregates attendance data for the last N days."""
-    
-    # 🔥 FIX: Ensures timedelta is used correctly
-    date_range = [datetime.now() - timedelta(days=i) for i in range(days_back - 1, -1, -1)]
-    date_labels = [dt.strftime("%b %d") for dt in date_range]
-    date_filenames = [dt.strftime("%Y-%m-%d") for dt in date_range]
-    
-    total_roster = len(master_df)
-    
-    daily_present = []
-    daily_absent = []
-    
-    for date_str in date_filenames:
-        log_file = os.path.join(DATA_DIR, f"attendance_{date_str}.csv")
-        
-        if os.path.exists(log_file):
-            df_log = get_daily_attendance_df(date_str) 
-            present_count = len(df_log['student_id'].unique())
-        else:
-            present_count = 0
-            
-        daily_present.append(present_count)
-        daily_absent.append(total_roster - present_count)
-        
-    return {
-        'labels': date_labels,
-        'present': daily_present,
-        'absent': daily_absent
-    }
-
 
 def generate_report_data(master_df: pd.DataFrame):
+    # ... (rest of generate_report_data function)
     if master_df.empty:
         return {"summary": {}, "detail_html": "<tr><td colspan='5'>No student data to report.</td></tr>"}
 
+    # 1. Calculate Dropout Risk (to ensure risk_score is present)
     risk_data = calculate_dropout_risk(master_df)
     
+    # 2. Calculate Overall Attendance Metrics for Pie Chart
     present_total = master_df['attendance_count'].sum()
     total_possible = master_df['total_days'].sum()
     
@@ -222,13 +200,20 @@ def generate_report_data(master_df: pd.DataFrame):
         }
     }
     
+    # 3. Detailed Student Report Table
     if 'attendance_rate' not in master_df.columns:
         master_df['attendance_rate'] = master_df['attendance_count'] / master_df['total_days']
         
     if 'risk_score' not in master_df.columns:
         master_df['risk_score'] = 0.0 
 
-    report_df = master_df[['student_id', 'name', 'attendance_rate', 'attendance_count', 'risk_score']].copy()
+    report_df = master_df[[
+        'student_id', 
+        'name', 
+        'attendance_rate', 
+        'attendance_count',
+        'risk_score'
+    ]].copy()
     
     report_df['Attendance %'] = (report_df['attendance_rate'] * 100).map('{:.1f}%'.format)
     report_df['Dropout Risk %'] = (report_df['risk_score'] * 100).map('{:.1f}%'.format)
@@ -245,16 +230,19 @@ def generate_report_data(master_df: pd.DataFrame):
 
 
 # ---------------------------
-# FLASK ROUTES (ALL DEFINED HERE)
+# FLASK ROUTES
 # ---------------------------
+
 
 @app.route('/')
 @app.route('/dashboard')
 def dashboard():
+    # 1. Load the data needed for the function
     master_df = load_master_data() 
     metrics = calculate_metrics(master_df)
     risk_data = calculate_dropout_risk(master_df)
 
+    # 2. Call the helper function, passing the required master_df argument
     historical_data = get_historical_attendance_data(master_df, days_back=7)
 
     fig_data = {
@@ -273,6 +261,41 @@ def dashboard():
 
     return render_template('dashboard.html', metrics=metrics, chart_json=json.dumps(fig_data), risk_data=risk_data)
 
+def get_historical_attendance_data(master_df: pd.DataFrame, days_back=7):
+    """Loads and aggregates attendance data for the last N days."""
+    
+    # 1. Generate the last N days' date strings
+    # Starts from 6 days ago up to today (7 total days)
+    date_range = [datetime.now() - timedelta(days=i) for i in range(days_back - 1, -1, -1)]
+    date_labels = [dt.strftime("%b %d") for dt in date_range]
+    date_filenames = [dt.strftime("%Y-%m-%d") for dt in date_range]
+    
+    total_roster = len(master_df)
+    
+    daily_present = []
+    daily_absent = []
+    
+    # 2. Loop through each day and load the attendance log
+    for date_str in date_filenames:
+        log_file = os.path.join(DATA_DIR, f"attendance_{date_str}.csv")
+        
+        if os.path.exists(log_file):
+            # Use get_daily_attendance_df to ensure correct loading structure
+            df_log = get_daily_attendance_df(date_str) 
+            present_count = len(df_log['student_id'].unique())
+        else:
+            # If log file doesn't exist, assume 0 present
+            present_count = 0
+            
+        daily_present.append(present_count)
+        daily_absent.append(total_roster - present_count)
+        
+    return {
+        'labels': date_labels,
+        'present': daily_present,
+        'absent': daily_absent
+    }
+
 @app.route('/webcam')
 def webcam():
     return render_template('webcam.html')
@@ -281,15 +304,15 @@ def webcam():
 @app.route('/mobile_face_feed')
 def mobile_face_feed():
     camera = get_camera_instance(MOBILE_STREAM_URL) 
-    master_df = load_master_data() 
+    master_df = load_master_data() # Load master data to get student IDs
     
     frame_counter = 0
     current_detections = [] 
     PROCESS_SCALE_FACTOR = 0.5 
 
     def generate():
-        nonlocal frame_counter
-
+        nonlocal frame_counter, current_detections
+        
         while True:
             frame = camera.get_frame() 
             frame_counter += 1
@@ -315,7 +338,7 @@ def mobile_face_feed():
                     new_recognition_locations = []
                     new_boxes = [] 
                     current_detections = [] 
-                    
+
                     if len(faces) > 0:
                         
                         for (x, y, w, h) in faces:
@@ -337,12 +360,18 @@ def mobile_face_feed():
                                     match_index = matches.index(True)
                                     identified_name = known_face_names[match_index]
                                     
+                                    # --- AUTO-ATTENDANCE TRIGGER ---
                                     student_row = master_df[master_df['name'] == identified_name].iloc[0]
                                     student_id = student_row['student_id']
                                     
-                                    threading.Thread(target=log_attendance_entry, args=(student_id, identified_name)).start()
-
-                                    name = f"{identified_name} (LOGGED!)" 
+                                    log_result = log_attendance_entry(student_id, identified_name)
+                                    
+                                    if log_result['status'] == 'success':
+                                        name = f"{identified_name} (LOGGED!)"
+                                    elif log_result['status'] == 'warning':
+                                        name = f"{identified_name} (PRESENT)"
+                                    else:
+                                        name = identified_name
                                 
                                 else:
                                     name = "Unknown"
@@ -350,8 +379,6 @@ def mobile_face_feed():
                             current_detections.append((name, new_boxes[i]))
                     
                     frame_counter = 0
-
-                num_detected = len(current_detections)
 
                 # 4. Draw All Boxes and Name Tags (Uses cached data on every frame)
                 if current_detections:
@@ -362,16 +389,6 @@ def mobile_face_feed():
                         cv2.rectangle(processed_frame, (left, bottom - 35), (right, bottom), (0, 255, 0), cv2.FILLED)
                         cv2.putText(processed_frame, name, (left + 6, bottom - 6), cv2.FONT_HERSHEY_DUPLEX, 1.0, (0, 0, 0), 1)
 
-                # Display Total Detected Count (Top Left Corner)
-                cv2.putText(processed_frame, 
-                            f"DETECTED: {num_detected}", 
-                            (10, 30), 
-                            cv2.FONT_HERSHEY_SIMPLEX, 
-                            1.0, 
-                            (255, 255, 255), 
-                            2, 
-                            cv2.LINE_AA)
-                            
                 _, buffer = cv2.imencode('.jpg', processed_frame)
                 frame_bytes = buffer.tobytes()
 
@@ -408,13 +425,15 @@ def students():
 
 @app.route('/api/chatbot', methods=['POST'])
 def chatbot_api():
+    # Load required data for the chatbot
     master_df = load_master_data()
     today = datetime.now().strftime("%Y-%m-%d")
-    daily_df = get_daily_attendance_df(today) 
+    daily_df = get_daily_attendance_df(today) # Assumes this returns today's attendance log
 
     data = request.get_json()
     user_query = data.get('query', '')
     
+    # Pass DataFrames to the chatbot engine
     response = get_bot_response(user_query, master_df, daily_df)
     
     return jsonify({"response": response})
@@ -426,10 +445,12 @@ def upload_frame():
     if request.files or request.form:
         master_df = load_master_data()
         
+        # MOCK: Assume random student was detected (or parse real data if sent)
         detected_student = master_df.sample(1).iloc[0]
         student_id = detected_student['student_id']
         detected_name = detected_student['name']
         
+        # CALL HELPER
         result = log_attendance_entry(student_id, detected_name) 
         return jsonify(result)
     
