@@ -1,64 +1,492 @@
-{% extends "base.html" %}
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "background": "#f7f9fb",
+                      "surface-tint": "#545f73",
+                      "outline-variant": "#c5c6cd",
+                      "tertiary-container": "#20283c",
+                      "on-primary": "#ffffff",
+                      "on-primary-container": "#8590a6",
+                      "inverse-surface": "#2d3133",
+                      "surface": "#f7f9fb",
+                      "tertiary-fixed-dim": "#bec6e0",
+                      "primary-fixed": "#d8e3fb",
+                      "secondary-container": "#d5e3fd",
+                      "error": "#ba1a1a",
+                      "on-secondary-fixed": "#0d1c2f",
+                      "surface-container-lowest": "#ffffff",
+                      "error-container": "#ffdad6",
+                      "on-tertiary-fixed-variant": "#3f465c",
+                      "on-background": "#191c1e",
+                      "primary-fixed-dim": "#bcc7de",
+                      "on-secondary": "#ffffff",
+                      "surface-bright": "#f7f9fb",
+                      "secondary-fixed": "#d5e3fd",
+                      "on-primary-fixed-variant": "#3c475a",
+                      "on-primary-fixed": "#111c2d",
+                      "secondary": "#515f74",
+                      "on-error": "#ffffff",
+                      "surface-container-high": "#e6e8ea",
+                      "surface-container": "#eceef0",
+                      "surface-container-low": "#f2f4f6",
+                      "outline": "#75777d",
+                      "surface-variant": "#e0e3e5",
+                      "on-secondary-container": "#57657b",
+                      "secondary-fixed-dim": "#b9c7e0",
+                      "on-error-container": "#93000a",
+                      "on-surface-variant": "#45474c",
+                      "on-tertiary-container": "#888fa7",
+                      "surface-container-highest": "#e0e3e5",
+                      "primary": "#091426",
+                      "tertiary-fixed": "#dae2fd",
+                      "on-tertiary-fixed": "#131b2e",
+                      "primary-container": "#1e293b",
+                      "on-surface": "#191c1e",
+                      "inverse-on-surface": "#eff1f3",
+                      "on-tertiary": "#ffffff",
+                      "tertiary": "#0b1426",
+                      "on-secondary-fixed-variant": "#3a485c",
+                      "surface-dim": "#d8dadc",
+                      "inverse-primary": "#bcc7de"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "lg": "24px",
+                      "xl": "32px",
+                      "table-cell-padding": "12px 16px",
+                      "md": "16px",
+                      "sm": "8px",
+                      "xs": "4px",
+                      "container-margin": "24px",
+                      "base": "4px",
+                      "gutter": "16px"
+              },
+              "fontFamily": {
+                      "title-sm": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "tabular-nums": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "body-sm": ["Inter"],
+                      "label-bold": ["Inter"],
+                      "body-md": ["Inter"]
+              },
+              "fontSize": {
+                      "title-sm": ["18px", {"lineHeight": "28px", "fontWeight": "600"}],
+                      "display-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "tabular-nums": ["14px", {"lineHeight": "20px", "fontWeight": "500"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "label-bold": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fb; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .sidebar-active { border-left: 4px solid #3b82f6; background-color: #1e293b; color: white; }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased overflow-x-hidden">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-screen w-64 bg-slate-900 dark:bg-black border-r border-slate-800 shadow-xl hidden lg:flex flex-col py-6 z-50">
+<div class="px-6 mb-10 flex items-center gap-3">
+<div class="w-10 h-10 bg-primary-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-white" data-icon="corporate_fare">corporate_fare</span>
+</div>
+<div>
+<h2 class="text-white font-black tracking-widest uppercase text-[14px]">Edu sense</h2>
+<p class="text-slate-400 text-[11px] font-medium">Smart Attendance System</p>
+</div>
+</div>
+<nav class="flex-1 px-2 space-y-1">
+<a class="bg-slate-800 text-white border-l-4 border-blue-500 flex items-center px-4 py-3 cursor-pointer active:opacity-80 transition-all font-inter text-[13px] font-medium" href="/dashboard">
+<span class="material-symbols-outlined mr-3" data-icon="dashboard">dashboard</span>
+                Dashboard
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/reports">
+<span class="material-symbols-outlined mr-3" data-icon="analytics">analytics</span>
+                Reports
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/students">
+<span class="material-symbols-outlined mr-3" data-icon="group">group</span>
+                Student List
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/webcam">
+<span class="material-symbols-outlined mr-3" data-icon="settings">settings</span>
+                Settings
+            </a>
+</nav>
+<div class="px-2 pt-4 border-t border-slate-800">
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="contact_support">contact_support</span>
+                Help Center
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="logout">logout</span>
+                Logout
+            </a>
+</div>
+</aside>
+<!-- TopNavBar -->
+<header class="sticky top-0 z-40 flex justify-between items-center px-6 h-14 w-full bg-white/80 backdrop-blur-md lg:pl-72 border-b border-slate-200 dark:border-slate-800">
+<div class="flex items-center gap-4">
+<span class="text-lg font-bold tracking-tight text-slate-900 dark:text-white font-inter">Attendance ERP</span>
+<div class="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-1.5 gap-2 border border-slate-200 dark:border-slate-700 ml-4">
+<span class="material-symbols-outlined text-slate-400 text-lg" data-icon="search">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm font-inter w-48 text-slate-800 placeholder-slate-400" placeholder="Search Students..." type="text">
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors rounded">
+                Support
+            </button>
+<div class="flex gap-2">
+<button class="p-2 text-slate-500 hover:bg-slate-50 transition-colors rounded-full">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 text-slate-500 hover:bg-slate-50 transition-colors rounded-full">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+</div>
+<div class="h-8 w-8 rounded-full overflow-hidden border border-slate-200">
+<img alt="User profile avatar" data-alt="A professional headshot of a corporate administrator in a modern office setting. The lighting is soft and high-key, emphasizing a clean, light-mode interface aesthetic. The individual wears a navy blue blazer, projecting authority and reliability consistent with an ERP environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuApOEuo5m8k-07OszuVHotHQGeFw1KwRD_5CvBm55OlIiG8y8uT1pfLbeZiaxv_Npu48OYGioa2KcYiF62H8jAerl4-pljl-iSRC-dfQdKLQK4hz-hPCOoi-_RRPhWBqKn9uWtlodQvkPMB-s8LxIP-Wzd4x7tPcz2cFqpAXFb8zox2txOLNNMu4MZ_HepyMMLj9MNppsLNhxZLIZgkPr9UV1cbu-QPNvYwP6AgOQbJYvSEUNoh2daph00XCMiiZP1qJS5mCcOwovn9" class="">
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="lg:pl-64 min-h-screen">
+<div class="p-xl max-w-7xl mx-auto space-y-xl">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+<div>
+<h1 class="font-display-lg text-display-lg text-primary">Dashboard</h1>
+</div>
+<div class="flex gap-sm">
+<button class="flex items-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-lg font-label-bold text-label-bold hover:opacity-90 transition-opacity shadow-sm">
+<span class="material-symbols-outlined text-sm" data-icon="download">download</span>
+                        Export Report
+                    </button>
+<button class="flex items-center gap-2 bg-white border border-outline-variant px-4 py-2 rounded-lg font-label-bold text-label-bold text-primary hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="calendar_month">calendar_month</span>
+                        Today: {{ today_date }}
+                    </button>
+</div>
+</div>
+<!-- KPI Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg">
+<!-- Total Employees -->
+<div class="bg-white p-lg rounded-xl border border-outline-variant shadow-sm flex items-start justify-between">
+<div>
+<p class="font-label-bold text-label-bold text-on-surface-variant uppercase tracking-wider mb-1">Total Students</p>
+<h3 class="font-display-lg text-display-lg text-primary">{{ total_students }}</h3>
+<div class="flex items-center gap-1 mt-2 text-green-600">
+<span class="material-symbols-outlined text-sm" data-icon="trending_up">trending_up</span>
+<span class="font-tabular-nums text-tabular-nums">+12 new</span>
+</div>
+</div>
+<div class="bg-blue-50 p-3 rounded-lg">
+<span class="material-symbols-outlined text-blue-600" data-icon="badge">badge</span>
+</div>
+</div>
+<!-- Present Today -->
+<div class="bg-white p-lg rounded-xl border border-outline-variant shadow-sm flex items-start justify-between">
+<div>
+<p class="font-label-bold text-label-bold text-on-surface-variant uppercase tracking-wider mb-1">Present Today</p>
+<h3 class="font-display-lg text-display-lg text-primary">{{ present_today }}</h3>
+<div class="flex items-center gap-1 mt-2 text-green-600">
+<span class="font-tabular-nums text-tabular-nums">{{ attendance_percentage }}% attendance rate</span>
+</div>
+</div>
+<div class="bg-green-50 p-3 rounded-lg">
+<span class="material-symbols-outlined text-green-600" data-icon="check_circle">check_circle</span>
+</div>
+</div>
+<!-- Absent -->
+<div class="bg-white p-lg rounded-xl border border-outline-variant shadow-sm flex items-start justify-between">
+<div>
+<p class="font-label-bold text-label-bold text-on-surface-variant uppercase tracking-wider mb-1">Absent</p>
+<h3 class="font-display-lg text-display-lg text-primary">{{ absent_count }}</h3>
+<div class="flex items-center gap-1 mt-2 text-error">
+</div>
+</div>
+<div class="bg-red-50 p-3 rounded-lg">
+<span class="material-symbols-outlined text-error" data-icon="person_off">person_off</span>
+</div>
+</div>
+<!-- Late Arrival -->
+<div class="bg-white p-lg rounded-xl border border-outline-variant shadow-sm flex items-start justify-between">
+<div>
+<p class="font-label-bold text-label-bold text-on-surface-variant uppercase tracking-wider mb-1">Late Arrival</p>
+<h3 class="font-display-lg text-display-lg text-primary">{{ late_count }}s</h3>
+<div class="flex items-center gap-1 mt-2 text-amber-600">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+<span class="font-tabular-nums text-tabular-nums">Avg 14m delay</span>
+</div>
+</div>
+<div class="bg-amber-50 p-3 rounded-lg">
+<span class="material-symbols-outlined text-amber-600" data-icon="history">history</span>
+</div>
+</div>
+</div>
+<!-- Main Dashboard Layout (Bento Grid) -->
+<div class="grid grid-cols-12 gap-lg">
+<!-- Chart Section -->
+<div class="col-span-12 lg:col-span-8 bg-white p-lg rounded-xl border border-outline-variant shadow-sm">
+<div class="flex items-center justify-between mb-xl">
+<div>
+<h2 class="font-title-sm text-title-sm text-primary">Weekly Attendance Trends</h2>
+<p class="font-body-sm text-body-sm text-secondary">Historical data for the last 7 working days</p>
+</div>
+<select class="bg-surface border border-outline-variant rounded-lg text-body-sm font-body-sm px-3 py-1.5 focus:ring-primary focus:border-primary">
+<option>By Department</option>
+<option>Global View</option>
+</select>
+</div>
+<div class="h-[320px] flex items-end gap-gutter pt-lg">
+<!-- Bar Chart Mockup -->
+<div class="flex-1 flex flex-col items-center gap-2 group">
+<div class="w-full bg-slate-100 rounded-t-lg relative flex flex-col justify-end h-full">
+<div class="bg-slate-300 w-full h-[85%] rounded-t-lg transition-all group-hover:bg-primary-container"></div>
+<div class="bg-primary w-full h-[75%] rounded-t-lg absolute bottom-0"></div>
+</div>
+<span class="font-label-bold text-label-bold text-on-surface-variant">Mon</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2 group">
+<div class="w-full bg-slate-100 rounded-t-lg relative flex flex-col justify-end h-full">
+<div class="bg-slate-300 w-full h-[90%] rounded-t-lg transition-all group-hover:bg-primary-container"></div>
+<div class="bg-primary w-full h-[80%] rounded-t-lg absolute bottom-0"></div>
+</div>
+<span class="font-label-bold text-label-bold text-on-surface-variant">Tue</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2 group">
+<div class="w-full bg-slate-100 rounded-t-lg relative flex flex-col justify-end h-full">
+<div class="bg-slate-300 w-full h-[70%] rounded-t-lg transition-all group-hover:bg-primary-container"></div>
+<div class="bg-primary w-full h-[60%] rounded-t-lg absolute bottom-0"></div>
+</div>
+<span class="font-label-bold text-label-bold text-on-surface-variant">Wed</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2 group">
+<div class="w-full bg-slate-100 rounded-t-lg relative flex flex-col justify-end h-full">
+<div class="bg-slate-300 w-full h-[88%] rounded-t-lg transition-all group-hover:bg-primary-container"></div>
+<div class="bg-primary w-full h-[85%] rounded-t-lg absolute bottom-0"></div>
+</div>
+<span class="font-label-bold text-label-bold text-on-surface-variant">Thu</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2 group">
+<div class="w-full bg-slate-100 rounded-t-lg relative flex flex-col justify-end h-full">
+<div class="bg-slate-300 w-full h-[95%] rounded-t-lg transition-all group-hover:bg-primary-container"></div>
+<div class="bg-primary w-full h-[92%] rounded-t-lg absolute bottom-0"></div>
+</div>
+<span class="font-label-bold text-label-bold text-on-surface-variant">Fri</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2 group opacity-40">
+<div class="w-full bg-slate-100 rounded-t-lg relative flex flex-col justify-end h-full">
+<div class="bg-primary w-full h-[20%] rounded-t-lg"></div>
+</div>
+<span class="font-label-bold text-label-bold text-on-surface-variant">Sat</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-2 group opacity-40">
+<div class="w-full bg-slate-100 rounded-t-lg relative flex flex-col justify-end h-full">
+<div class="bg-primary w-full h-[15%] rounded-t-lg"></div>
+</div>
+<span class="font-label-bold text-label-bold text-on-surface-variant">Sun</span>
+</div>
+</div>
+</div>
+<!-- Live Feed Section -->
+<div class="col-span-12 lg:col-span-4 bg-white p-lg rounded-xl border border-outline-variant shadow-sm flex flex-col">
+<div class="flex items-center justify-between mb-lg">
+<h2 class="font-title-sm text-title-sm text-primary">Live Feed</h2>
+<span class="flex items-center gap-1.5 px-2 py-1 bg-green-50 text-green-700 text-[10px] font-bold rounded-full uppercase tracking-widest">
+<span class="w-2 h-2 bg-green-600 rounded-full animate-pulse"></span>
+                            Live Now
+                        </span>
+</div>
+<div class="space-y-md flex-1 overflow-y-auto max-h-[350px] pr-2">
+<div class="space-y-md flex-1 overflow-y-auto max-h-[350px] pr-2">
 
-{% block content %}
-    <h2 class="mb-5" style="font-weight: 700;">Dashboard</h2>
-    <p class="lead text-muted">Quickly access the important data!</p>
+{% if live_feed %}
+    {% for student in live_feed %}
+    <div class="flex items-start gap-md p-sm rounded-lg hover:bg-surface transition-colors border border-transparent hover:border-outline-variant">
+        
+        <!-- Avatar -->
+        <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-sm font-bold">
+            {{ student.name[0] }}
+        </div>
 
-    <div class="row mb-5">
-        
-        <div class="col-md-3 mb-3">
-            <div class="card p-4">
-                <h6 class="card-title text-muted">Present | Today</h6>
-                <p class="text-xxl mb-1" style="color: var(--color-primary);">{{ metrics.present_today }}</p>
-                <span class="badge rounded-pill bg-success-light text-success">{{ metrics.present_change }}</span>
+        <div class="flex-1">
+            <div class="flex justify-between items-start">
+                <p class="font-label-bold text-label-bold text-primary">
+                    {{ student.name }}
+                </p>
+                <span class="text-xs text-gray-500">
+                    {{ student.timestamp }}
+                </span>
             </div>
-        </div>
-        
-        <div class="col-md-3 mb-3">
-            <div class="card p-4">
-                <h6 class="card-title text-muted">Absent | Today</h6>
-                <p class="text-xxl mb-1" style="color: var(--color-danger);">{{ metrics.absent_today }}</p>
-                <span class="badge rounded-pill bg-danger-light text-danger">{{ metrics.absent_change }}</span>
-            </div>
-        </div>
-        
-        <div class="col-md-3 mb-3">
-            <div class="card p-4">
-                <h6 class="card-title text-muted">Attendance | This Month</h6>
-                <p class="text-xxl mb-1" style="color: #6c757d;">{{ metrics.attendance_month }}</p>
-                <span class="badge rounded-pill bg-info-light text-info">{{ metrics.attendance_change }}</span>
-            </div>
-        </div>
-        
-        <div class="col-md-3 mb-3">
-            <div class="card p-4 card-risk"> 
-                <h6 class="card-title text-danger">🚨 Dropout Risk Alert</h6>
-                <p class="text-xxl mb-1" style="color: var(--color-danger);">{{ risk_data.count }}</p>
-                <p class="mt-2 mb-0 small text-dark">{{ risk_data.message }}</p>
-            </div>
+
+            <p class="text-xs text-secondary">
+                Scanned • Attendance Marked
+            </p>
+
+            <span class="inline-block mt-1 px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-semibold rounded">
+                {{ student.status }}
+            </span>
         </div>
     </div>
-    
-    <hr class="mb-5">
+    {% endfor %}
+{% else %}
+    <p class="text-sm text-gray-500">No attendance recorded yet.</p>
+{% endif %}
 
-    <h3 class="mb-4" style="font-weight: 600;">📈 Daily Attendance Trend</h3>
-    <div id="daily-attendance-chart" class="card p-3" style="min-height: 400px;"></div>
+</div>
+<!-- Feed Item -->
+<div class="flex items-start gap-md p-sm rounded-lg hover:bg-surface transition-colors border border-transparent hover:border-outline-variant">
+<img alt="Employee" class="w-10 h-10 rounded-full bg-surface-variant" data-alt="A profile portrait of a professional woman with glasses and a friendly expression. The lighting is bright and modern, set against a minimalist architectural background that reflects the light-mode corporate brand identity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDb4v1MMUMELZRhVLqG041d8xaxpJk1-V17fHTw67r5Q5aGrDJFqe0emIx2o6Gx_iXkOt08iM1t46PeDlMlwWdpL9_DuwUlc-pvvGzybuRcBKM9Y7s8G7iEMB0knvFBqX6obckL7Es8Aj4VQy2fpE5pLeBSakjV4GIWQlxsH6bDhnA4DBdqcjd2O8Q3HPeSdMD9SBJz46dx1P3h-_n749Ruhs7Jxtok3VZcXycz-ttaDEk3auJLtatupN2IUsA1c-z3q6SCr7CDkriL">
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<p class="font-label-bold text-label-bold text-primary">Sarah Chen</p>
+<span class="font-tabular-nums text-[11px] text-on-surface-variant">09:12 AM</span>
+</div>
+<p class="text-[12px] text-secondary">Clocked In • Product Design</p>
+<span class="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-semibold rounded">Late (12m)</span>
+</div>
+</div>
+<!-- Feed Item -->
+<div class="flex items-start gap-md p-sm rounded-lg hover:bg-surface transition-colors border border-transparent hover:border-outline-variant">
+<img alt="Employee" class="w-10 h-10 rounded-full bg-surface-variant" data-alt="A sharp, professional portrait of a man in business-casual attire. The background is a clean, bright workspace with soft focus, emphasizing a stable and authoritative ERP environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsrAyDSTr_Zw_V6JaHEwiV20WGaotlnPBsYkCPGEoZnGtKGUUM8eLoO0v1L8oCtt3REcqJgQoNCtvKZAs5PUZaf9uMyB4ByomyOAXAj5xYwgLN586Wuit8bFbhmScI-CjC3PVFj_KeqOTWYS9MstB6ThdaLA1pgYtT5TMz7vHqg7K4tDof_JBtST9kkdsDcxWYtj2v5RtWsnnjb-Bu3yyNq0PPo66pjaPBq5K2uNuZexFwDqZCL1TJmQFx_4653OjgqAMSXgIBJX9G">
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<p class="font-label-bold text-label-bold text-primary">Marcus Aurelius</p>
+<span class="font-tabular-nums text-[11px] text-on-surface-variant">09:15 AM</span>
+</div>
+<p class="text-[12px] text-secondary">Clocked In • Operations</p>
+<span class="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-semibold rounded">Late (15m)</span>
+</div>
+</div>
+<!-- Feed Item -->
+<div class="flex items-start gap-md p-sm rounded-lg hover:bg-surface transition-colors border border-transparent hover:border-outline-variant">
+<img alt="Employee" class="w-10 h-10 rounded-full bg-surface-variant" data-alt="A professional headshot of a woman with a confident posture, set in a bright modern office with high-key lighting. The style is consistent with a high-end corporate dashboard, using a clean and minimalist aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZn6W2i2VajpWfC1DFUOwJn08zkPHdHhdaMI9dtieS1KFfXJqvBPmlwXZAaTDS_Ba7x31oGhgazhAktjOgFmtYs60m-xxFfUWn1r97TtOMEYUlEiw6udl9_-xJ9Kf_tS2xr7e80RgUvtla4yASaGqyhyk02QuReDjYffwhoIdlH_BWbX8_5_zoUOQpi9nWxVUE5LD90IHPxh9CBxY-R8Ir1dGQX0ZKsuqQ0gKpuoeJjz1Hspc3c0e_mc5h-7d0NgI13UGxOueoxq3v">
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<p class="font-label-bold text-label-bold text-primary">Elena Rodriguez</p>
+<span class="font-tabular-nums text-[11px] text-on-surface-variant">09:18 AM</span>
+</div>
+<p class="text-[12px] text-secondary">Clocked In • HR Management</p>
+<span class="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-semibold rounded">Late (18m)</span>
+</div>
+</div>
+</div>
+<button class="w-full mt-lg py-2 border-t border-slate-100 text-primary font-label-bold text-label-bold hover:text-blue-600 transition-colors">
+                        View Detailed Log
+                    </button>
+</div>
+<!-- Department Status Bento Section -->
+<div class="col-span-12 grid grid-cols-1 md:grid-cols-3 gap-lg">
+<div class="md:col-span-2 bg-white p-lg rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+<div class="flex items-center justify-between mb-lg">
+<h2 class="font-title-sm text-title-sm text-primary">Suubject-wise Attendance</h2>
+<button class="text-primary-fixed-dim hover:text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="more_horiz">more_horiz</span>
+</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead class="bg-surface-container-low">
+<tr>
+<th class="p-table-cell-padding font-label-bold text-label-bold text-on-surface-variant">Subject</th>
+<th class="p-table-cell-padding font-label-bold text-label-bold text-on-surface-variant">Total</th>
+<th class="p-table-cell-padding font-label-bold text-label-bold text-on-surface-variant">Status</th>
+<th class="p-table-cell-padding font-label-bold text-label-bold text-on-surface-variant">Attendance</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100">
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="p-table-cell-padding font-body-sm text-body-sm text-primary">Machine Learning</td>
+<td class="p-table-cell-padding font-tabular-nums text-tabular-nums text-secondary">412</td>
+<td class="p-table-cell-padding">
+<div class="w-full bg-slate-100 h-1.5 rounded-full">
+<div class="bg-blue-600 h-1.5 rounded-full w-[94%]"></div>
+</div>
+</td>
+<td class="p-table-cell-padding text-right">
+<span class="text-green-600 font-label-bold text-label-bold">94%</span>
+</td>
+</tr>
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="p-table-cell-padding font-body-sm text-body-sm text-primary">Micro Controllers</td>
+<td class="p-table-cell-padding font-tabular-nums text-tabular-nums text-secondary">285</td>
+<td class="p-table-cell-padding">
+<div class="w-full bg-slate-100 h-1.5 rounded-full">
+<div class="bg-blue-600 h-1.5 rounded-full w-[82%]"></div>
+</div>
+</td>
+<td class="p-table-cell-padding text-right">
+<span class="text-amber-600 font-label-bold text-label-bold">82%</span>
+</td>
+</tr>
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="p-table-cell-padding font-body-sm text-body-sm text-primary">Cloud Computing</td>
+<td class="p-table-cell-padding font-tabular-nums text-tabular-nums text-secondary">512</td>
+<td class="p-table-cell-padding">
+<div class="w-full bg-slate-100 h-1.5 rounded-full">
+<div class="bg-blue-600 h-1.5 rounded-full w-[91%]"></div>
+</div>
+</td>
+<td class="p-table-cell-padding text-right">
+<span class="text-green-600 font-label-bold text-label-bold">91%</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="bg-primary text-on-primary p-lg rounded-xl border border-primary-container shadow-xl relative overflow-hidden">
+<div class="relative z-10">
+<h2 class="font-title-sm text-title-sm mb-2">Policy Alert</h2>
+<p class="text-[13px] opacity-80 leading-relaxed mb-lg">Annual leave blackout period starts next week for the Finance department due to year-end audit.</p>
+<button class="bg-white text-primary px-4 py-2 rounded-lg font-label-bold text-label-bold hover:bg-slate-100 transition-colors">
+                                Manage Policies
+                            </button>
+</div>
+<!-- Background graphic -->
+<div class="absolute -right-8 -bottom-8 opacity-10">
+<span class="material-symbols-outlined text-[120px]" data-icon="policy">policy</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Chatbot FAB -->
+<div class="fixed bottom-lg right-lg z-50">
+<button class="group relative w-14 h-14 bg-primary text-on-primary rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-2xl" data-icon="smart_toy">smart_toy</span>
+<!-- Tooltip/Badge -->
+<span class="absolute -top-2 -right-1 bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white">2</span>
+<!-- Label (Appears on hover) -->
+<div class="absolute right-full mr-4 bg-white px-3 py-1.5 rounded-lg border border-outline-variant shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+<p class="font-label-bold text-label-bold text-primary">Need assistance?</p>
+</div>
+</button>
+</div>
 
-    <script>
-        var chartData = {{ chart_json | safe }};
-        var config = {
-            displayModeBar: false, 
-            responsive: true 
-        };
-        
-        // Setting Plotly to Light Theme
-        if (chartData.layout) {
-            chartData.layout.template = "plotly_white"; 
-            chartData.layout.paper_bgcolor = 'white';
-            chartData.layout.plot_bgcolor = 'white';
-            chartData.layout.font = { color: '#333' };
-        }
 
-        Plotly.newPlot('daily-attendance-chart', chartData.data, chartData.layout, config);
-    </script>
-{% endblock %}
+</body></html>

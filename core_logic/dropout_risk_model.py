@@ -41,7 +41,7 @@ except Exception as e:
 # --- Calculation Function ---
 # --- Replace def calculate_dropout_risk(...) in core_logic/dropout_risk_model.py ---
 
-def calculate_dropout_risk(master_df: pd.DataFrame) -> dict:
+def calculate_dropout_risk(master_df: pd.DataFrame):
     if master_df.empty:
         return {"count": 0, "message": "No student data available."}
 
@@ -129,7 +129,7 @@ def calculate_dropout_risk(master_df: pd.DataFrame) -> dict:
         # This message will reliably show your name if your attendance is 4/50, 
         # as your score will be 1.0 (100%), the highest possible.
 
-    return {
+    return master_df, {
         "count": final_risk_count,
         "message": message
     }

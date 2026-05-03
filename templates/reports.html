@@ -1,22 +1,271 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
 
-{% block content %}
-    <h2 class="mb-4" style="font-weight: 700;">📊 Comprehensive Student Reports</h2>
-    <p class="lead text-muted">Detailed attendance records and dropout risk assessment for the entire cohort. (Table is sorted by Risk - Highest to Lowest).</p>
-    
-    <hr>
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Comprehensive Student Reports | AttendancePro ERP</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary": "#ffffff",
+                        "secondary": "#515f74",
+                        "on-surface-variant": "#45474c",
+                        "error": "#ba1a1a",
+                        "primary-container": "#1e293b",
+                        "on-error": "#ffffff",
+                        "surface-tint": "#545f73",
+                        "primary-fixed": "#d8e3fb",
+                        "surface": "#f7f9fb",
+                        "secondary-container": "#d5e3fd",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2d3133",
+                        "primary-fixed-dim": "#bcc7de",
+                        "on-secondary": "#ffffff",
+                        "primary": "#091426",
+                        "on-primary-fixed-variant": "#3c475a",
+                        "on-primary-fixed": "#111c2d",
+                        "secondary-fixed-dim": "#b9c7e0",
+                        "tertiary-container": "#20283c",
+                        "surface-container-low": "#f2f4f6",
+                        "on-tertiary-fixed-variant": "#3f465c",
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-tertiary-container": "#888fa7",
+                        "on-surface": "#191c1e",
+                        "outline": "#75777d",
+                        "on-primary-container": "#8590a6",
+                        "inverse-primary": "#bcc7de",
+                        "on-secondary-fixed-variant": "#3a485c",
+                        "on-secondary-fixed": "#0d1c2f",
+                        "secondary-fixed": "#d5e3fd",
+                        "on-tertiary-fixed": "#131b2e",
+                        "on-secondary-container": "#57657b",
+                        "tertiary-fixed-dim": "#bec6e0",
+                        "surface-bright": "#f7f9fb",
+                        "on-background": "#191c1e",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-error-container": "#93000a",
+                        "surface-variant": "#e0e3e5",
+                        "surface-container-high": "#e6e8ea",
+                        "surface-dim": "#d8dadc",
+                        "tertiary": "#0b1426",
+                        "error-container": "#ffdad6",
+                        "tertiary-fixed": "#dae2fd",
+                        "surface-container": "#eceef0",
+                        "outline-variant": "#c5c6cd",
+                        "background": "#f7f9fb"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "xl": "32px",
+                        "table-cell-padding": "12px 16px",
+                        "sm": "8px",
+                        "xs": "4px",
+                        "md": "16px",
+                        "gutter": "16px",
+                        "lg": "24px",
+                        "container-margin": "24px",
+                        "base": "4px"
+                    },
+                    "fontFamily": {
+                        "title-sm": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "tabular-nums": ["Inter"],
+                        "label-bold": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-sm": ["18px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "display-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "tabular-nums": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+                        "label-bold": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fb; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased overflow-x-hidden">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-screen w-64 bg-slate-900 dark:bg-black border-r border-slate-800 shadow-xl hidden lg:flex flex-col py-6 z-50">
+<div class="px-6 mb-10"><div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-primary-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-white" data-icon="corporate_fare">corporate_fare</span>
+</div>
+<div>
+<h2 class="text-white font-black tracking-widest uppercase text-[14px]">Edu sense</h2>
+<p class="text-slate-400 text-[11px] font-medium">Smart Attendance System</p>
+</div>
+</div></div>
+<nav class="flex-1 px-2 space-y-1"><a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="\dashboard">
+<span class="material-symbols-outlined mr-3" data-icon="dashboard">dashboard</span>
+                Dashboard
+            </a>
+<a class="bg-slate-800 text-white border-l-4 border-blue-500 flex items-center px-4 py-3 cursor-pointer active:opacity-80 transition-all font-inter text-[13px] font-medium" href="\reports">
+<span class="material-symbols-outlined mr-3" data-icon="analytics">analytics</span>
+                Reports
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="group">group</span>
+                Student List
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="settings">settings</span>
+                Settings
+            </a></nav>
+<div class="px-2 pt-4 border-t border-slate-800"><a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="contact_support">contact_support</span>
+                Help Center
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="logout">logout</span>
+                Logout
+            </a></div>
+</aside>
+<!-- TopNavBar -->
+<header class="sticky top-0 z-40 flex justify-between items-center px-6 h-14 w-full bg-white/80 backdrop-blur-md lg:pl-72 border-b border-slate-200 dark:border-slate-800">
+<div class="flex items-center gap-4">
+<div class="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-1.5 gap-2 border border-slate-200 dark:border-slate-700">
+<span class="material-symbols-outlined text-slate-400 text-lg" data-icon="search">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm font-inter w-64 text-slate-800 placeholder-slate-400" placeholder="Search report items..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="bg-primary text-on-primary px-4 py-1.5 rounded-lg text-[13px] font-label-bold flex items-center gap-2 hover:opacity-90 transition-opacity shadow-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
+            Download Report
+        </button>
+<div class="flex gap-1 border-l border-slate-200 pl-4 ml-2">
+<button class="p-2 text-slate-500 hover:bg-slate-50 transition-colors rounded-full">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 text-slate-500 hover:bg-slate-50 transition-colors rounded-full">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+</div>
+<div class="h-8 w-8 rounded-full overflow-hidden border border-slate-200">
+<img alt="User profile avatar" src="https://lh3.googleusercontent.com/aida-public/AB6AXuApOEuo5m8k-07OszuVHotHQGeFw1KwRD_5CvBm55OlIiG8y8uT1pfLbeZiaxv_Npu48OYGioa2KcYiF62H8jAerl4-pljl-iSRC-dfQdKLQK4hz-hPCOoi-_RRPhWBqKn9uWtlodQvkPMB-s8LxIP-Wzd4x7tPcz2cFqpAXFb8zox2txOLNNMu4MZ_HepyMMLj9MNppsLNhxZLIZgkPr9UV1cbu-QPNvYwP6AgOQbJYvSEUNoh2daph00XCMiiZP1qJS5mCcOwovn9"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="lg:pl-64 min-h-screen">
+<div class="p-xl max-w-7xl mx-auto space-y-xl">
+<!-- Data Table Card -->
+<div class="bg-white border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+<div class="px-lg py-md border-b border-slate-100 flex items-center justify-between bg-surface-container-lowest">
+<h3 class="font-title-sm text-title-sm text-primary">Detailed Student Dropout Risk Report</h3>
+<div class="flex gap-2">
+<div class="flex border border-outline-variant rounded-lg overflow-hidden bg-white">
+<button data-filter="ALL" class="px-3 py-1 bg-surface-container-low text-xs font-label-bold border-r border-outline-variant">ALL</button>
+<button data-filter="RISK" class="px-3 py-1 bg-white text-xs font-label-bold border-r border-outline-variant hover:bg-surface-container-low">RISK &gt; 50%</button>
+<button data-filter="STABLE" class="px-3 py-1 bg-white text-xs font-label-bold hover:bg-surface-container-low">STABLE</button>
+</div>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px]">Student ID</th>
+<th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px]">Name</th>
+<th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px] text-center">Attendance Count</th>
+<th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px]">Total Days</th>
+<th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px]">Attendance %</th>
+<th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px]">Dropout Risk %</th>
+<th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px] text-right">Actions</th>
+</tr>
+</thead>
+<tbody id="reportTableBody">
+</tbody>
+</table>
+</div>
+<div class="px-lg py-md border-t border-outline-variant bg-surface-container-low flex items-center justify-between text-on-surface-variant text-[11px] font-label-bold">
+<span>Showing 5 of 1,248 student records</span>
+<div class="flex gap-4">
+<button class="flex items-center gap-1 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_left">chevron_left</span> Previous
+                    </button>
+<button class="flex items-center gap-1 hover:text-primary transition-colors">
+                        Next <span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Chatbot Floating Action Button -->
+<div class="fixed bottom-lg right-lg z-50">
+<button class="group relative w-14 h-14 bg-primary text-on-primary rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-2xl" data-icon="forum" style="font-variation-settings: 'FILL' 1;">forum</span>
+<span class="absolute -top-1 -right-1 w-4 h-4 bg-error rounded-full border-2 border-white"></span>
+<!-- Tooltip/Label -->
+<div class="absolute right-full mr-4 bg-white px-3 py-1.5 rounded-lg border border-outline-variant shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+<p class="font-label-bold text-label-bold text-primary">Need assistance?</p>
+</div>
+</button>
+</div>
+</body></html>
+<script>
+const data = {{ records | tojson }};
 
-    <div class="card shadow-lg mb-4">
-        <div class="card-header bg-danger text-white">
-            <h5 class="mb-0">🚨 Detailed Student Dropout Risk Report</h5>
-        </div>
-        <div class="card-body p-0">
-            {{ report_data.detail_html | safe }}
-        </div>
-    </div>
+const tbody = document.getElementById("reportTableBody");
 
-    <div class="alert alert-info" role="alert">
-        <strong>Report Notes:</strong> The table above is sorted by **Dropout Risk %** (Highest to Lowest). Students with a high risk (e.g., above 50%) require immediate attention.
-    </div>
-    
-{% endblock %}
+function renderTable(filter = "ALL") {
+    tbody.innerHTML = "";
+
+    let filtered = data;
+
+    if (filter === "RISK") {
+        filtered = data.filter(s => s.risk_percent > 50);
+    }
+    if (filter === "STABLE") {
+        filtered = data.filter(s => s.risk_percent <= 50);
+    }
+
+    filtered.forEach(student => {
+        const row = `
+        <tr style="${student.risk_percent > 50 ? 'background:#ffe6e6;' : ''}">
+            <td>${student.student_id}</td>
+            <td>${student.name}</td>
+            <td>${student.attendance_count}</td>
+            <td>${student.total_days}</td>
+            <td>${student.attendance_percent}%</td>
+            <td>${student.risk_percent}%</td>
+        </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+// Default load
+renderTable();
+
+// Hook buttons (adjust IDs if needed)
+document.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+        renderTable(btn.dataset.filter);
+    });
+});
+</script>
