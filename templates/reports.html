@@ -119,22 +119,38 @@
 <p class="text-slate-400 text-[11px] font-medium">Smart Attendance System</p>
 </div>
 </div></div>
-<nav class="flex-1 px-2 space-y-1"><a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="\dashboard">
-<span class="material-symbols-outlined mr-3" data-icon="dashboard">dashboard</span>
-                Dashboard
+<nav class="flex-1 px-2 space-y-1">
+
+<a href="/dashboard"
+class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 hover:bg-slate-800/50 rounded-md transition-all text-[13px] font-medium">
+<span class="material-symbols-outlined mr-3">dashboard</span>
+Dashboard
+</a>
+
+<a href="/reports"
+class="bg-slate-800 text-white border-l-4 border-blue-500 flex items-center px-4 py-3 cursor-pointer active:opacity-80 transition-all font-inter text-[13px] font-medium">
+<span class="material-symbols-outlined mr-3">analytics</span>
+Reports
+</a>
+
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/live_camera">
+<span class="material-symbols-outlined mr-3" data-icon="videocam">videocam</span>
+                Live Camera Feed
             </a>
-<a class="bg-slate-800 text-white border-l-4 border-blue-500 flex items-center px-4 py-3 cursor-pointer active:opacity-80 transition-all font-inter text-[13px] font-medium" href="\reports">
-<span class="material-symbols-outlined mr-3" data-icon="analytics">analytics</span>
-                Reports
-            </a>
-<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="#">
-<span class="material-symbols-outlined mr-3" data-icon="group">group</span>
-                Student List
-            </a>
-<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="#">
-<span class="material-symbols-outlined mr-3" data-icon="settings">settings</span>
-                Settings
-            </a></nav>
+
+<a href="/students"
+class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 hover:bg-slate-800/50 rounded-md transition-all text-[13px] font-medium">
+<span class="material-symbols-outlined mr-3">group</span>
+Student List
+</a>
+
+<a href="/settings"
+class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 hover:bg-slate-800/50 rounded-md transition-all text-[13px] font-medium">
+<span class="material-symbols-outlined mr-3">settings</span>
+Settings
+</a>
+
+</nav>
 <div class="px-2 pt-4 border-t border-slate-800"><a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium rounded-md" href="#">
 <span class="material-symbols-outlined mr-3" data-icon="contact_support">contact_support</span>
                 Help Center
@@ -198,12 +214,12 @@
 <th class="px-lg py-table-cell-padding font-label-bold text-on-surface-variant uppercase tracking-wider text-[11px] text-right">Actions</th>
 </tr>
 </thead>
-<tbody id="reportTableBody">
+<tbody id="reportTableBody" class="divide-y divide-slate-100">
 </tbody>
 </table>
 </div>
 <div class="px-lg py-md border-t border-outline-variant bg-surface-container-low flex items-center justify-between text-on-surface-variant text-[11px] font-label-bold">
-<span>Showing 5 of 1,248 student records</span>
+<span>Showing {{ students|length }} of {{ total_students }} student records</span>
 <div class="flex gap-4">
 <button class="flex items-center gap-1 hover:text-primary transition-colors">
 <span class="material-symbols-outlined text-sm" data-icon="chevron_left">chevron_left</span> Previous
@@ -218,8 +234,8 @@
 </main>
 <!-- Chatbot Floating Action Button -->
 <div class="fixed bottom-lg right-lg z-50">
-<button class="group relative w-14 h-14 bg-primary text-on-primary rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
-<span class="material-symbols-outlined text-2xl" data-icon="forum" style="font-variation-settings: 'FILL' 1;">forum</span>
+<button onclick="toggleChat()" class="group relative w-14 h-14 bg-primary text-on-primary rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-2xl" data-icon="smart_toy" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
 <span class="absolute -top-1 -right-1 w-4 h-4 bg-error rounded-full border-2 border-white"></span>
 <!-- Tooltip/Label -->
 <div class="absolute right-full mr-4 bg-white px-3 py-1.5 rounded-lg border border-outline-variant shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
@@ -227,11 +243,61 @@
 </div>
 </button>
 </div>
+<!-- CHAT WINDOW -->
+<div id="chatWindow" class="fixed bottom-20 right-6 w-80 bg-white shadow-2xl rounded-xl hidden flex flex-col z-50 border">
+
+    <!-- Header -->
+    <div class="bg-primary text-white p-3 rounded-t-xl font-bold flex justify-between items-center">
+        EduSense AI 🤖
+        <span onclick="toggleChat()" class="cursor-pointer">✖</span>
+    </div>
+
+    <!-- Messages -->
+    <div id="chatMessages" class="p-3 h-64 overflow-y-auto text-sm space-y-3 flex flex-col">
+        <div class="self-start bg-gray-200 px-3 py-2 rounded-lg max-w-[75%]">
+            Hi 👋 Ask me anything about students or attendance!
+        </div>
+    </div>
+
+    <!-- Input -->
+    <div class="flex border-t">
+        <input id="chatInput" type="text" placeholder="Type a message..."
+            class="flex-1 p-2 outline-none text-sm">
+        <button onclick="sendMessage()" class="px-4 bg-primary text-white">
+            Send
+        </button>
+    </div>
+</div>
 </body></html>
 <script>
-const data = {{ records | tojson }};
+const data = {{ students | tojson | safe }};
 
 const tbody = document.getElementById("reportTableBody");
+
+function getRiskBadge(risk) {
+    if (risk >= 80) {
+        return `<span class="px-2 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full">${risk}% CRITICAL</span>`;
+    } else if (risk >= 50) {
+        return `<span class="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs font-bold rounded-full">${risk}% ELEVATED</span>`;
+    } else {
+        return `<span class="px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full">${risk}% STABLE</span>`;
+    }
+}
+
+function getAttendanceBar(percent) {
+    let color = "bg-emerald-500";
+
+    if (percent < 30) color = "bg-red-500";
+    else if (percent < 70) color = "bg-yellow-500";
+
+    return `
+    <div class="flex items-center gap-3">
+        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden max-w-[80px]">
+            <div class="${color} h-full" style="width:${percent}%"></div>
+        </div>
+        <span>${percent}%</span>
+    </div>`;
+}
 
 function renderTable(filter = "ALL") {
     tbody.innerHTML = "";
@@ -241,20 +307,39 @@ function renderTable(filter = "ALL") {
     if (filter === "RISK") {
         filtered = data.filter(s => s.risk_percent > 50);
     }
+
     if (filter === "STABLE") {
         filtered = data.filter(s => s.risk_percent <= 50);
     }
 
-    filtered.forEach(student => {
+    filtered.forEach(s => {
+        const initials = s.name ? s.name.substring(0,2).toUpperCase() : "NA";
+
         const row = `
-        <tr style="${student.risk_percent > 50 ? 'background:#ffe6e6;' : ''}">
-            <td>${student.student_id}</td>
-            <td>${student.name}</td>
-            <td>${student.attendance_count}</td>
-            <td>${student.total_days}</td>
-            <td>${student.attendance_percent}%</td>
-            <td>${student.risk_percent}%</td>
-        </tr>`;
+        <tr class="hover:bg-slate-50 transition-colors ${s.risk_percent > 80 ? 'bg-red-50' : ''}">
+            <td class="px-lg py-table-cell-padding">${s.student_id || '-'}</td>
+
+            <td class="px-lg py-table-cell-padding">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold">
+                        ${initials}
+                    </div>
+                    <span>${s.name || '-'}</span>
+                </div>
+            </td>
+
+            <td class="text-center">${s.attendance_count}</td>
+
+            <td>${s.total_days}</td>
+
+            <td>${getAttendanceBar(s.attendance_percent)}</td>
+
+            <td>${getRiskBadge(s.risk_percent)}</td>
+
+            <td class="text-right">⋮</td>
+        </tr>
+        `;
+
         tbody.innerHTML += row;
     });
 }
@@ -262,10 +347,66 @@ function renderTable(filter = "ALL") {
 // Default load
 renderTable();
 
-// Hook buttons (adjust IDs if needed)
+// Filter buttons
 document.querySelectorAll("[data-filter]").forEach(btn => {
     btn.addEventListener("click", () => {
         renderTable(btn.dataset.filter);
     });
+});
+</script>
+
+<script>
+function toggleChat() {
+    const chat = document.getElementById("chatWindow");
+    chat.classList.toggle("hidden");
+}
+
+function addMessage(text, sender="bot") {
+    const messages = document.getElementById("chatMessages");
+
+    const bubble = document.createElement("div");
+
+    if (sender === "user") {
+        bubble.className = "self-end bg-blue-500 text-white px-3 py-2 rounded-lg max-w-[75%]";
+    } else {
+        bubble.className = "self-start bg-gray-200 text-gray-800 px-3 py-2 rounded-lg max-w-[75%]";
+    }
+
+    bubble.innerText = text;
+    messages.appendChild(bubble);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById("chatInput");
+    const userText = input.value.trim();
+
+    if (!userText) return;
+
+    addMessage(userText, "user");
+    input.value = "";
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: userText })
+    })
+    .then(res => res.json())
+    .then(data => {
+        addMessage(data.reply, "bot");
+    })
+    .catch(err => {
+        addMessage("⚠️ Error connecting to AI", "bot");
+    });
+}
+
+// ENTER KEY SUPPORT 🔥
+document.getElementById("chatInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
 });
 </script>

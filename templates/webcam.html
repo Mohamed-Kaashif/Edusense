@@ -1,19 +1,553 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
 
-{% block content %}
-    <h2 class="mb-4" style="font-weight: 700;">🎥 Live Automated Attendance Stream</h2>
-    <p class="lead text-muted">The system is actively scanning and automatically logging attendance for recognized students. (Detection count is shown on the video feed).</p>
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary": "#091426",
+                        "on-secondary-container": "#57657b",
+                        "surface": "#f7f9fb",
+                        "background": "#f7f9fb",
+                        "on-primary": "#ffffff",
+                        "primary-container": "#1e293b",
+                        "on-primary-fixed-variant": "#3c475a",
+                        "error": "#ba1a1a",
+                        "on-surface-variant": "#45474c",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#dae2fd",
+                        "surface-dim": "#d8dadc",
+                        "surface-variant": "#e0e3e5",
+                        "tertiary-container": "#20283c",
+                        "surface-tint": "#545f73",
+                        "inverse-surface": "#2d3133",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-bright": "#f7f9fb",
+                        "tertiary": "#0b1426",
+                        "on-tertiary-fixed-variant": "#3f465c",
+                        "on-tertiary-fixed": "#131b2e",
+                        "on-tertiary-container": "#888fa7",
+                        "secondary-container": "#d5e3fd",
+                        "secondary": "#515f74",
+                        "on-primary-container": "#8590a6",
+                        "surface-container": "#eceef0",
+                        "on-error": "#ffffff",
+                        "primary-fixed": "#d8e3fb",
+                        "secondary-fixed-dim": "#b9c7e0",
+                        "on-secondary-fixed": "#0d1c2f",
+                        "on-primary-fixed": "#111c2d",
+                        "primary-fixed-dim": "#bcc7de",
+                        "on-background": "#191c1e",
+                        "outline": "#75777d",
+                        "error-container": "#ffdad6",
+                        "on-secondary-fixed-variant": "#3a485c",
+                        "inverse-primary": "#bcc7de",
+                        "tertiary-fixed-dim": "#bec6e0",
+                        "surface-container-high": "#e6e8ea",
+                        "on-tertiary": "#ffffff",
+                        "secondary-fixed": "#d5e3fd",
+                        "on-surface": "#191c1e",
+                        "on-error-container": "#93000a",
+                        "outline-variant": "#c5c6cd",
+                        "inverse-on-surface": "#eff1f3",
+                        "surface-container-highest": "#e0e3e5",
+                        "surface-container-low": "#f2f4f6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "16px",
+                        "lg": "24px",
+                        "base": "4px",
+                        "xl": "32px",
+                        "md": "16px",
+                        "table-cell-padding": "12px 16px",
+                        "sm": "8px",
+                        "container-margin": "24px",
+                        "xs": "4px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "tabular-nums": ["Inter"],
+                        "label-bold": ["Inter"],
+                        "title-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "display-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "tabular-nums": ["14px", {"lineHeight": "20px", "fontWeight": "500"}],
+                        "label-bold": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                        "title-sm": ["18px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "display-lg": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex">
+<!-- SideNavBar Component -->
+<aside class="fixed left-0 top-0 h-screen w-64 bg-slate-900 dark:bg-black border-r border-slate-800 shadow-xl hidden lg:flex flex-col py-6 z-50">
+<div class="px-6 mb-10 flex items-center gap-3">
+<div class="w-10 h-10 bg-primary-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-white" data-icon="corporate_fare">corporate_fare</span>
+</div>
+<div>
+<h2 class="text-white font-black tracking-widest uppercase text-[14px]">Edu sense</h2>
+<p class="text-slate-400 text-[11px] font-medium">Smart Attendance System</p>
+</div>
+</div>
+<nav class="flex-1 px-2 space-y-1">
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/dashboard">
+<span class="material-symbols-outlined mr-3" data-icon="dashboard">dashboard</span>
+                Dashboard
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/reports">
+<span class="material-symbols-outlined mr-3" data-icon="analytics">analytics</span>
+                Reports
+            </a>
+<a class="bg-slate-800 text-white border-l-4 border-blue-500 flex items-center px-4 py-3 cursor-pointer active:opacity-80 transition-all font-inter text-[13px] font-medium" href="/live_camera">
+<span class="material-symbols-outlined mr-3" data-icon="videocam">videocam</span>
+                Live Camera Feed
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/students">
+<span class="material-symbols-outlined mr-3" data-icon="group">group</span>
+                Student List
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/webcam">
+<span class="material-symbols-outlined mr-3" data-icon="settings">settings</span>
+                Settings
+            </a>
+</nav>
+<div class="px-2 pt-4 border-t border-slate-800">
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="#">
+<span class="material-symbols-outlined mr-3" data-icon="contact_support">contact_support</span>
+                Help Center
+            </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/logout">
+<span class="material-symbols-outlined mr-3" data-icon="logout">logout</span>
+                Logout
+            </a>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-64 flex-1 flex flex-col min-w-0">
+<!-- TopNavBar Component -->
+<header class="flex justify-between items-center h-14 px-6 w-full ml-auto bg-white border-b border-slate-200 z-40 sticky top-0">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+<input class="w-full bg-slate-50 border-none rounded-lg py-1.5 pl-10 pr-4 text-body-sm focus:ring-2 focus:ring-primary-container" placeholder="Search cameras..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4 text-slate-500">
+<span class="material-symbols-outlined cursor-pointer hover:text-slate-900 transition-colors" data-icon="notifications">notifications</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-slate-900 transition-colors" data-icon="help">help</span>
+<span class="text-body-sm font-medium cursor-pointer hover:text-slate-900">Support</span>
+</div>
+<div class="h-8 w-8 rounded-full overflow-hidden border border-slate-200">
+<img alt="User profile avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate administrative officer in a well-lit modern office setting. The lighting is soft and neutral, reflecting a clean light-mode aesthetic. The subject wears a sharp navy blazer, echoing the brand's executive blue palette, and looks directly at the camera with a confident, helpful expression." src="https://lh3.googleusercontent.com/aida/ADBb0ui5nM1ZaalkYwNEji24IoYcbBxvzPNGNcjvSLb7Kk0jYWj_UaF9vORNNTntjOnZQN4u0P_5ASEQ2Y2dWsB05S_blaWnObfJdGlXkbr3vvDHJfuKIps17BAAzE6bejQ9owhtEybA6Q82jCm3XAbRfExdhYI-mgnsBFwnsi6td3rY6rd3ts1Pe3GRESk4h59lCVyetw8Es9mgP0Y7rfJJk-B6Q-l5zALFmiAabwN25wSHL_uLkuB2xQXYhS9MseUnt9XeRBHlDz806w"/>
+</div>
+</div>
+</header>
+<!-- Dynamic Content Area -->
+<div class="p-xl space-y-lg">
+<!-- Page Header & Filter Bar -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+<div>
+<h2 class="font-headline-md text-headline-md text-primary">Live Monitoring Console</h2>
+<p class="font-body-sm text-body-sm text-on-secondary-container">Real-time surveillance overview for Campus Security Hub</p>
+</div>
+<div class="flex bg-white rounded-lg border border-outline-variant p-1 shadow-sm"><button class="px-4 py-1.5 bg-primary text-white rounded-md text-label-bold font-label-bold">All Cameras</button>
+<button class="px-4 py-1.5 text-secondary hover:bg-slate-50 rounded-md text-label-bold font-label-bold transition-colors">Classroom Cameras</button>
+<button class="px-4 py-1.5 text-secondary hover:bg-slate-50 rounded-md text-label-bold font-label-bold transition-colors">Corridor Cameras</button></div>
+</div>
+<!-- CCTV Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
+<!-- Camera Feed Card 1 -->
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm group">
+<div class="relative aspect-video bg-black overflow-hidden flex items-center justify-center">
+<div id="cam1" class="relative aspect-video bg-black overflow-hidden">
 
-    <div class="row">
-        <div class="col-12">
-            <div class="card p-2 bg-dark shadow-lg">
-                <img id="mobile-stream" 
-                     src="{{ url_for('mobile_face_feed') }}" 
-                     style="width: 100%; border-radius: 12px; min-height: 500px; background-color: #333;" 
-                     alt="Live Attendance Feed">
-            </div>
-            <p class="small text-muted mt-2">Source: {{ MOBILE_STREAM_URL }}. **Attendance is logged automatically** once a face is recognized.</p>
+    <!-- LIVE CAMERA STREAM -->
+<img src="{{ url_for('mobile_face_feed') }}"
+     class="w-full h-full object-cover" />
+    <!-- LIVE BADGE -->
+    <div class="absolute top-3 left-3 flex items-center gap-2 z-10">
+        <span class="flex h-2 w-2 relative">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
+        </span>
+
+        <span class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+            LIVE
+        </span>
+
+        <span class="bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded">
+            CAM-01
+        </span>
+    </div>
+
+    <!-- TIME -->
+    <div class="absolute top-3 right-3 z-10">
+        <span class="bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded">
+            LIVE FEED
+        </span>
+    </div>
+
+    <!-- DARK OVERLAY ON HOVER ONLY -->
+    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 z-10">
+
+        <button onclick="openFullscreen('cam1')"
+        class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white">
+    <span class="material-symbols-outlined">fullscreen</span>
+</button>
+
+    </div>
+
+</div>
+     <div class="absolute top-3 left-3 flex items-center gap-2">
+<span class="flex h-2 w-2 relative">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
+</span>
+<span class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wider">LIVE</span>
+<span class="bg-black/50 text-white text-[10px] font-medium px-1.5 py-0.5 rounded backdrop-blur-sm">CAM-01</span>
+</div>
+<div class="absolute top-3 right-3">
+<span class="bg-black/50 text-white text-[10px] font-tabular-nums px-1.5 py-0.5 rounded backdrop-blur-sm">2023-10-24 14:32:11</span>
+</div>
+<!-- Overlay Controls -->
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+<button class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all transform hover:scale-110">
+<span class="material-symbols-outlined" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all transform hover:scale-110">
+<span class="material-symbols-outlined" data-icon="fullscreen">fullscreen</span>
+</button>
+</div>
+</div>
+<div class="p-md flex items-center justify-between">
+<div>
+<p class="font-title-sm text-sm text-primary">Classroom 1</p>
+<p class="font-body-sm text-xs text-on-secondary-container">Status: Optimal Signal</p>
+</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-slate-400 hover:text-primary cursor-pointer text-xl" data-icon="videocam">videocam</span>
+<span class="material-symbols-outlined text-slate-400 hover:text-primary cursor-pointer text-xl" data-icon="volume_up">volume_up</span>
+</div>
+</div>
+</div>
+<!-- Camera Feed Card 2 -->
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm group">
+<div class="relative aspect-video bg-black overflow-hidden">
+<img class="w-full h-full object-cover opacity-80 blur-[2px]" data-alt="Security camera footage showing an expansive academic courtyard with students walking through a landscaped area. The lighting is bright afternoon sun, creating high-contrast shadows. The style is consistent with high-end ERP surveillance systems, clean and authoritative, capturing a functional school environment." src="https://lh3.googleusercontent.com/aida/ADBb0uguh9p7XMC72ca5ZGNAfTH1qc1eWT1p1tiZryqLxhYdwditM1ACM8H-1gGCX5Jm9-bMOGf9yZ6FTsDSdZM20yOiplPy8hIKP6ixAUdIzcYGnZluLvAzhYymOTb3e5ja0aXZu9acQ74F8QM1HngbCbTE1xLz269uW9XcAsUXMbcdqAWm31yqbYgO1JZEP-QDuU9cDWM8D9pWoOHB5650CYe7Vkop6woJ_KY3M78cgfQXDczh8v11YEfqA487PskdRM9x6E-HvK5pLmo"/>
+<div class="absolute top-3 left-3 flex items-center gap-2">
+<span class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wider">LIVE</span>
+<span class="bg-black/50 text-white text-[10px] font-medium px-1.5 py-0.5 rounded backdrop-blur-sm">CAM-02</span>
+</div>
+<div class="absolute top-3 right-3">
+<span class="bg-black/50 text-white text-[10px] font-tabular-nums px-1.5 py-0.5 rounded backdrop-blur-sm">2023-10-24 14:32:15</span>
+</div>
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+<button class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all transform hover:scale-110">
+<span class="material-symbols-outlined" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+</div>
+<div class="p-md flex items-center justify-between">
+<div>
+<p class="font-title-sm text-sm text-primary">Library South Corridor</p>
+<p class="font-body-sm text-xs text-on-secondary-container">Status: Optimal Signal</p>
+</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-slate-400 hover:text-primary cursor-pointer text-xl" data-icon="videocam">videocam</span>
+<span class="material-symbols-outlined text-slate-400 hover:text-primary cursor-pointer text-xl" data-icon="volume_off">volume_off</span>
+</div>
+</div>
+</div>
+<!-- Camera Feed Card 3 -->
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm group">
+<div class="relative aspect-video bg-black overflow-hidden">
+<img class="w-full h-full object-cover opacity-90" data-alt="A surveillance view of a wide institutional parking lot with rows of vehicles under bright midday sun. The shot is taken from a high angle, showing the asphalt pavement and distant school buildings. The overall tone is professional and secure, emphasizing a well-monitored campus facility." src="https://lh3.googleusercontent.com/aida/ADBb0uguh9p7XMC72ca5ZGNAfTH1qc1eWT1p1tiZryqLxhYdwditM1ACM8H-1gGCX5Jm9-bMOGf9yZ6FTsDSdZM20yOiplPy8hIKP6ixAUdIzcYGnZluLvAzhYymOTb3e5ja0aXZu9acQ74F8QM1HngbCbTE1xLz269uW9XcAsUXMbcdqAWm31yqbYgO1JZEP-QDuU9cDWM8D9pWoOHB5650CYe7Vkop6woJ_KY3M78cgfQXDczh8v11YEfqA487PskdRM9x6E-HvK5pLmo"/>
+<div class="absolute top-3 left-3 flex items-center gap-2">
+<span class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wider">LIVE</span>
+<span class="bg-black/50 text-white text-[10px] font-medium px-1.5 py-0.5 rounded backdrop-blur-sm">CAM-03</span>
+</div>
+<div class="absolute top-3 right-3">
+<span class="bg-black/50 text-white text-[10px] font-tabular-nums px-1.5 py-0.5 rounded backdrop-blur-sm">2023-10-24 14:32:18</span>
+</div>
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+<button class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all transform hover:scale-110">
+<span class="material-symbols-outlined" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+</div>
+<div class="p-md flex items-center justify-between">
+<div>
+<p class="font-title-sm text-sm text-primary">West Wing Parking</p>
+<p class="font-body-sm text-xs text-on-secondary-container">Status: Optimal Signal</p>
+</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-slate-400 hover:text-primary cursor-pointer text-xl" data-icon="fiber_manual_record" style="font-variation-settings: 'FILL' 1;">fiber_manual_record</span>
+</div>
+</div>
+</div>
+<!-- Camera Feed Card 4 -->
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm group">
+<div class="relative aspect-video bg-black overflow-hidden">
+<img class="w-full h-full object-cover opacity-70 grayscale" data-alt="A security feed from a server room featuring racks of technology glowing with blue and green LEDs. The room is dark and windowless, with low-key industrial lighting. The aesthetic is high-tech and corporate, suggesting a sensitive, restricted area within an educational institution." src="https://lh3.googleusercontent.com/aida/ADBb0uguh9p7XMC72ca5ZGNAfTH1qc1eWT1p1tiZryqLxhYdwditM1ACM8H-1gGCX5Jm9-bMOGf9yZ6FTsDSdZM20yOiplPy8hIKP6ixAUdIzcYGnZluLvAzhYymOTb3e5ja0aXZu9acQ74F8QM1HngbCbTE1xLz269uW9XcAsUXMbcdqAWm31yqbYgO1JZEP-QDuU9cDWM8D9pWoOHB5650CYe7Vkop6woJ_KY3M78cgfQXDczh8v11YEfqA487PskdRM9x6E-HvK5pLmo"/>
+<div class="absolute top-3 left-3 flex items-center gap-2">
+<span class="bg-slate-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wider">OFFLINE</span>
+<span class="bg-black/50 text-white text-[10px] font-medium px-1.5 py-0.5 rounded backdrop-blur-sm">CAM-04</span>
+</div>
+</div>
+<div class="p-md flex items-center justify-between">
+<div>
+<p class="font-title-sm text-sm text-primary">IT Data Center</p>
+<p class="font-body-sm text-xs text-error">Signal Lost (Reconnect...)</p>
+</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-error cursor-pointer text-xl" data-icon="refresh">refresh</span>
+</div>
+</div>
+</div>
+<!-- Camera Feed Card 5 -->
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm group">
+<div class="relative aspect-video bg-black overflow-hidden">
+<img class="w-full h-full object-cover opacity-90" data-alt="A security view of an indoor gymnasium with basketball hoops and a polished wooden floor. The lighting is overhead fluorescent, bright and even. The composition is wide, showing the scale of the facility in a clean, professional corporate monitoring style." src="https://lh3.googleusercontent.com/aida/ADBb0uguh9p7XMC72ca5ZGNAfTH1qc1eWT1p1tiZryqLxhYdwditM1ACM8H-1gGCX5Jm9-bMOGf9yZ6FTsDSdZM20yOiplPy8hIKP6ixAUdIzcYGnZluLvAzhYymOTb3e5ja0aXZu9acQ74F8QM1HngbCbTE1xLz269uW9XcAsUXMbcdqAWm31yqbYgO1JZEP-QDuU9cDWM8D9pWoOHB5650CYe7Vkop6woJ_KY3M78cgfQXDczh8v11YEfqA487PskdRM9x6E-HvK5pLmo"/>
+<div class="absolute top-3 left-3 flex items-center gap-2">
+<span class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wider">LIVE</span>
+<span class="bg-black/50 text-white text-[10px] font-medium px-1.5 py-0.5 rounded backdrop-blur-sm">CAM-05</span>
+</div>
+<div class="absolute top-3 right-3">
+<span class="bg-black/50 text-white text-[10px] font-tabular-nums px-1.5 py-0.5 rounded backdrop-blur-sm">2023-10-24 14:32:20</span>
+</div>
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+<button class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all transform hover:scale-110">
+<span class="material-symbols-outlined" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+</div>
+<div class="p-md flex items-center justify-between">
+<div>
+<p class="font-title-sm text-sm text-primary">Indoor Sports Arena</p>
+<p class="font-body-sm text-xs text-on-secondary-container">Status: Optimal Signal</p>
+</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-slate-400 hover:text-primary cursor-pointer text-xl" data-icon="videocam">videocam</span>
+</div>
+</div>
+</div>
+<!-- Camera Feed Card 6 -->
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm group">
+<div class="relative aspect-video bg-black overflow-hidden">
+<img class="w-full h-full object-cover opacity-90" data-alt="Surveillance view of a school cafeteria with empty tables and chairs neatly arranged. The setting is bright and spacious with natural light streaming through large side windows. The image is crisp and clean, embodying an organized and safe institutional atmosphere." src="https://lh3.googleusercontent.com/aida/ADBb0uguh9p7XMC72ca5ZGNAfTH1qc1eWT1p1tiZryqLxhYdwditM1ACM8H-1gGCX5Jm9-bMOGf9yZ6FTsDSdZM20yOiplPy8hIKP6ixAUdIzcYGnZluLvAzhYymOTb3e5ja0aXZu9acQ74F8QM1HngbCbTE1xLz269uW9XcAsUXMbcdqAWm31yqbYgO1JZEP-QDuU9cDWM8D9pWoOHB5650CYe7Vkop6woJ_KY3M78cgfQXDczh8v11YEfqA487PskdRM9x6E-HvK5pLmo"/>
+<div class="absolute top-3 left-3 flex items-center gap-2">
+<span class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded tracking-wider">LIVE</span>
+<span class="bg-black/50 text-white text-[10px] font-medium px-1.5 py-0.5 rounded backdrop-blur-sm">CAM-06</span>
+</div>
+<div class="absolute top-3 right-3">
+<span class="bg-black/50 text-white text-[10px] font-tabular-nums px-1.5 py-0.5 rounded backdrop-blur-sm">2023-10-24 14:32:24</span>
+</div>
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+<button class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all transform hover:scale-110">
+<span class="material-symbols-outlined" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+</div>
+<div class="p-md flex items-center justify-between">
+<div>
+<p class="font-title-sm text-sm text-primary">Student Dining Hall</p>
+<p class="font-body-sm text-xs text-on-secondary-container">Status: Optimal Signal</p>
+</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined text-slate-400 hover:text-primary cursor-pointer text-xl" data-icon="videocam">videocam</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Management Section -->
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-lg">
+<div class="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-lg shadow-sm">
+<div class="flex items-center justify-between mb-lg">
+<h3 class="font-title-sm text-primary">Recent Alert Log</h3>
+<button class="text-label-bold text-primary-container hover:underline">View All Logs</button>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-4 p-md bg-surface-container-low rounded-lg">
+<div class="bg-error-container text-on-error-container w-10 h-10 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="warning">warning</span>
+</div>
+<div class="flex-1">
+<p class="text-body-md font-semibold text-primary">Unusual Motion Detected</p>
+<p class="text-body-sm text-on-surface-variant">Academic Block B • Corridor 4 • 14:15 PM</p>
+</div>
+<button class="px-3 py-1 bg-white border border-outline-variant rounded text-label-bold">Review Clip</button>
+</div>
+<div class="flex items-center gap-4 p-md bg-surface-container-low rounded-lg opacity-60">
+<div class="bg-secondary-container text-on-secondary-container w-10 h-10 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="door_open">door_open</span>
+</div>
+<div class="flex-1">
+<p class="text-body-md font-semibold text-primary">Door Left Ajar</p>
+<p class="text-body-sm text-on-surface-variant">Main Storage • North Gate • 13:42 PM</p>
+</div>
+<button class="px-3 py-1 bg-white border border-outline-variant rounded text-label-bold">Mark Read</button>
+</div>
+</div>
+</div>
+<div class="bg-primary rounded-xl p-lg text-white shadow-xl flex flex-col justify-between">
+<div>
+<span class="material-symbols-outlined text-3xl mb-md" data-icon="security" style="font-variation-settings: 'FILL' 1;">security</span>
+<h3 class="font-title-sm mb-base">System Status</h3>
+<p class="text-body-sm text-slate-300">All cameras connected are working properly.</p>
+</div>
+<div class="mt-xl pt-lg border-t border-slate-700">
+<div class="flex justify-between items-center text-body-sm mb-base">
+<span>Storage Usage</span>
+<span>82%</span>
+</div>
+<div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+<div class="bg-on-secondary-container h-full w-[82%]"></div>
+</div>
+<p class="text-[10px] text-slate-400 mt-md uppercase tracking-widest font-bold">Encrypted Backup Active</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- FAB Chatbot -->
+<!-- Chatbot Floating Action Button -->
+<div class="fixed bottom-lg right-lg z-50">
+<button onclick="toggleChat()" class="group relative w-14 h-14 bg-primary text-on-primary rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-2xl" data-icon="smart_toy" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+<span class="absolute -top-1 -right-1 w-4 h-4 bg-error rounded-full border-2 border-white"></span>
+<!-- Tooltip/Label -->
+<div class="absolute right-full mr-4 bg-white px-3 py-1.5 rounded-lg border border-outline-variant shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+<p class="font-label-bold text-label-bold text-primary">Need assistance?</p>
+</div>
+</button>
+</div>
+<!-- CHAT WINDOW -->
+<div id="chatWindow" class="fixed bottom-20 right-6 w-80 bg-white shadow-2xl rounded-xl hidden flex flex-col z-50 border">
+
+    <!-- Header -->
+    <div class="bg-primary text-white p-3 rounded-t-xl font-bold flex justify-between items-center">
+        EduSense AI 🤖
+        <span onclick="toggleChat()" class="cursor-pointer">✖</span>
+    </div>
+
+    <!-- Messages -->
+    <div id="chatMessages" class="p-3 h-64 overflow-y-auto text-sm space-y-3 flex flex-col">
+        <div class="self-start bg-gray-200 px-3 py-2 rounded-lg max-w-[75%]">
+            Hi 👋 Ask me anything about students or attendance!
         </div>
     </div>
-    
-    {% endblock %}
+
+    <!-- Input -->
+    <div class="flex border-t">
+        <input id="chatInput" type="text" placeholder="Type a message..."
+            class="flex-1 p-2 outline-none text-sm">
+        <button onclick="sendMessage()" class="px-4 bg-primary text-white">
+            Send
+        </button>
+    </div>
+</div>
+<script>
+function openFullscreen(elementId) {
+    const elem = document.getElementById(elementId);
+
+    if (elem.requestFullscreen) {
+        elem.requestFullscreen();
+    } else if (elem.webkitRequestFullscreen) { // Safari
+        elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) { // IE11
+        elem.msRequestFullscreen();
+    }
+}
+</script>
+</body></html>
+<script>
+function toggleChat() {
+    const chat = document.getElementById("chatWindow");
+    chat.classList.toggle("hidden");
+}
+
+function addMessage(text, sender="bot") {
+    const messages = document.getElementById("chatMessages");
+
+    const bubble = document.createElement("div");
+
+    if (sender === "user") {
+        bubble.className = "self-end bg-blue-500 text-white px-3 py-2 rounded-lg max-w-[75%]";
+    } else {
+        bubble.className = "self-start bg-gray-200 text-gray-800 px-3 py-2 rounded-lg max-w-[75%]";
+    }
+
+    bubble.innerText = text;
+    messages.appendChild(bubble);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById("chatInput");
+    const userText = input.value.trim();
+
+    if (!userText) return;
+
+    addMessage(userText, "user");
+    input.value = "";
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: userText })
+    })
+    .then(res => res.json())
+    .then(data => {
+        addMessage(data.reply, "bot");
+    })
+    .catch(err => {
+        addMessage("⚠️ Error connecting to AI", "bot");
+    });
+}
+
+// ENTER KEY SUPPORT 🔥
+document.getElementById("chatInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
+});
+</script>

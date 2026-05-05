@@ -125,6 +125,10 @@
 <span class="material-symbols-outlined mr-3" data-icon="analytics">analytics</span>
                 Reports
             </a>
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/live_camera">
+<span class="material-symbols-outlined mr-3" data-icon="videocam">videocam</span>
+                Live Camera Feed
+            </a>
 <a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/students">
 <span class="material-symbols-outlined mr-3" data-icon="group">group</span>
                 Student List
@@ -139,7 +143,7 @@
 <span class="material-symbols-outlined mr-3" data-icon="contact_support">contact_support</span>
                 Help Center
             </a>
-<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="#">
+<a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/logout">
 <span class="material-symbols-outlined mr-3" data-icon="logout">logout</span>
                 Logout
             </a>
@@ -256,8 +260,8 @@
 <p class="font-body-sm text-body-sm text-secondary">Historical data for the last 7 working days</p>
 </div>
 <select class="bg-surface border border-outline-variant rounded-lg text-body-sm font-body-sm px-3 py-1.5 focus:ring-primary focus:border-primary">
-<option>By Department</option>
-<option>Global View</option>
+<option>By Subject</option>
+<option>By SEction</option>
 </select>
 </div>
 <div class="h-[320px] flex items-end gap-gutter pt-lg">
@@ -477,16 +481,94 @@
 </main>
 <!-- Chatbot FAB -->
 <div class="fixed bottom-lg right-lg z-50">
-<button class="group relative w-14 h-14 bg-primary text-on-primary rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
+<button onclick="toggleChat()" class="group relative w-14 h-14 bg-primary text-on-primary rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform">
 <span class="material-symbols-outlined text-2xl" data-icon="smart_toy">smart_toy</span>
-<!-- Tooltip/Badge -->
-<span class="absolute -top-2 -right-1 bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white">2</span>
-<!-- Label (Appears on hover) -->
+<span class="absolute -top-1 -right-1 w-4 h-4 bg-error rounded-full border-2 border-white"></span>
+<!-- Tooltip/Label -->
 <div class="absolute right-full mr-4 bg-white px-3 py-1.5 rounded-lg border border-outline-variant shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
 <p class="font-label-bold text-label-bold text-primary">Need assistance?</p>
 </div>
 </button>
 </div>
+<!-- CHAT WINDOW -->
+<div id="chatWindow" class="fixed bottom-20 right-6 w-80 bg-white shadow-2xl rounded-xl hidden flex flex-col z-50 border">
 
+    <!-- Header -->
+    <div class="bg-primary text-white p-3 rounded-t-xl font-bold flex justify-between items-center">
+        EduSense AI 🤖
+        <span onclick="toggleChat()" class="cursor-pointer">✖</span>
+    </div>
 
+    <!-- Messages -->
+    <div id="chatMessages" class="p-3 h-64 overflow-y-auto text-sm space-y-3 flex flex-col">
+        <div class="self-start bg-gray-200 px-3 py-2 rounded-lg max-w-[75%]">
+            Hi 👋 Ask me anything about students or attendance!
+        </div>
+    </div>
+
+    <!-- Input -->
+    <div class="flex border-t">
+        <input id="chatInput" type="text" placeholder="Type a message..."
+            class="flex-1 p-2 outline-none text-sm">
+        <button onclick="sendMessage()" class="px-4 bg-primary text-white">
+            Send
+        </button>
+    </div>
+</div>
 </body></html>
+
+<script>
+function toggleChat() {
+    const chat = document.getElementById("chatWindow");
+    chat.classList.toggle("hidden");
+}
+
+function addMessage(text, sender="bot") {
+    const messages = document.getElementById("chatMessages");
+
+    const bubble = document.createElement("div");
+
+    if (sender === "user") {
+        bubble.className = "self-end bg-blue-500 text-white px-3 py-2 rounded-lg max-w-[75%]";
+    } else {
+        bubble.className = "self-start bg-gray-200 text-gray-800 px-3 py-2 rounded-lg max-w-[75%]";
+    }
+
+    bubble.innerText = text;
+    messages.appendChild(bubble);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById("chatInput");
+    const userText = input.value.trim();
+
+    if (!userText) return;
+
+    addMessage(userText, "user");
+    input.value = "";
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: userText })
+    })
+    .then(res => res.json())
+    .then(data => {
+        addMessage(data.reply, "bot");
+    })
+    .catch(err => {
+        addMessage("⚠️ Error connecting to AI", "bot");
+    });
+}
+
+// ENTER KEY SUPPORT 🔥
+document.getElementById("chatInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
+});
+</script>
