@@ -3,3 +3,8 @@ pandas
 plotly
 numpy
 opencv-python
+Flask-SQLAlchemy
+psycopg2-binary
+pgvector
+insightface
+onnxruntime

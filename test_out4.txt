@@ -1,0 +1,240 @@
+============================= test session starts =============================
+platform win32 -- Python 3.10.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\Programming\EduSense
+plugins: anyio-4.11.0
+collected 9 items
+
+tests\test_enrollment_flow.py .......FF                                  [100%]
+
+================================== FAILURES ===================================
+___________________________ test_geometry_fallback ____________________________
+
+mock_embedder_get = <MagicMock name='get_instance' id='2303906811328'>
+mock_geom = <MagicMock name='extract_geometry_features_v1' id='2303906982512'>
+mock_imread = <MagicMock name='imread' id='2303906627056'>
+mock_exists = <MagicMock name='exists' id='2303906979872'>
+client = <FlaskClient <Flask 'app'>>
+
+    @patch('core_logic.enrollment_pipeline.os.path.exists')
+    @patch('core_logic.enrollment_pipeline.cv2.imread')
+    @patch('core_logic.enrollment_pipeline.extract_geometry_features_v1')
+    @patch('core_logic.enrollment_pipeline.ArcFaceEmbedder.get_instance')
+    def test_geometry_fallback(mock_embedder_get, mock_geom, mock_imread, mock_exists, client):
+        mock_exists.return_value = True
+        mock_imread.return_value = np.zeros((112, 112, 3), dtype=np.uint8)
+    
+        mock_embedder = MagicMock()
+        mock_embedder.generate_embedding.return_value = np.random.rand(512).astype(np.float32)
+        mock_embedder_get.return_value = mock_embedder
+    
+        # Simulate geometry failure ONLY for additional_right_up
+        def mock_extract(img):
+            # We need a way to know which pose is being processed, but extract takes img.
+            # Since we just want to test fallback, we'll return None and rely on the pipeline
+            # to gracefully fallback if it's a transition frame. We will mock the pipeline's internal state.
+            pass
+    
+        client.post('/signup', data={
+            'usn': '24AI002',
+            'full_name': 'Test Student 2',
+            'work_email': 'test2@example.com',
+            'password': 'password123',
+            'confirm_password': 'password123'
+        })
+        client.post('/biometric_consent', data={'consent': 'on'})
+    
+        with app.app_context():
+            user = User.query.filter_by(email='test2@example.com').first()
+            student = MasterStudent.query.filter_by(user_id=user.id).first()
+            enroll_session = EnrollmentSession.query.filter_by(usn=student.usn).order_by(EnrollmentSession.id.desc()).first()
+            student.profile_image_path = "fake_profile.jpg"
+            db.session.commit()
+    
+            with client.session_transaction() as sess:
+                sess['user_id'] = user.id
+                sess['transition_candidates'] = {
+                    "front_left": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}],
+                    "left_right": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}],
+                    "right_up": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}],
+                    "up_down": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}]
+                }
+    
+            # Create checkpoints
+            for pose in ['front', 'left', 'right', 'up', 'down']:
+                db.session.add(StudentsEncoding(
+                    usn=student.usn,
+                    enrollment_session_id=enroll_session.id,
+                    pose_label=pose,
+                    is_representative=False,
+                    quality_score=1.0,
+                    is_active=False
+                ))
+            db.session.commit()
+    
+        # Simulate geometry failure for transition frames
+        def side_effect(img):
+            # If it's a transition, return None, otherwise return valid vector
+            # The pipeline loops over checkpoints then transitions. We'll just return None for transitions
+            # by checking how many times it was called. 1 uploaded + 5 checkpoints = 6 calls.
+            if mock_geom.call_count > 6:
+                return None
+            return np.array([0.1]*5, dtype=np.float32)
+    
+        mock_geom.side_effect = side_effect
+    
+        response = client.post('/api/enrollment/process')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data['status'] == 'success'
+    
+        with app.app_context():
+            # verify 14 records and geometry nulls
+>           records = StudentsEncoding.query.filter_by(enrollment_session_id=enroll_session.id).all()
+
+tests\test_enrollment_flow.py:323: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\Python_3.10_Installed_Liberaries\lib\site-packages\sqlalchemy\orm\attributes.py:569: in __get__
+    return self.impl.get(state, dict_)  # type: ignore[no-any-return]
+D:\Python_3.10_Installed_Liberaries\lib\site-packages\sqlalchemy\orm\attributes.py:1096: in get
+    value = self._fire_loader_callables(state, key, passive)
+D:\Python_3.10_Installed_Liberaries\lib\site-packages\sqlalchemy\orm\attributes.py:1126: in _fire_loader_callables
+    return state._load_expired(state, passive)
+D:\Python_3.10_Installed_Liberaries\lib\site-packages\sqlalchemy\orm\state.py:828: in _load_expired
+    self.manager.expired_attribute_loader(self, toload, passive)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+mapper = <Mapper at 0x2186a4268f0; EnrollmentSession>
+state = <sqlalchemy.orm.state.InstanceState object at 0x000002186B935600>
+attribute_names = {'id', 'model_version_id', 'rejection_reason', 'status', 'usn'}
+passive = symbol('PASSIVE_OFF')
+
+    def load_scalar_attributes(mapper, state, attribute_names, passive):
+        """initiate a column-based attribute refresh operation."""
+    
+        # assert mapper is _state_mapper(state)
+        session = state.session
+        if not session:
+>           raise orm_exc.DetachedInstanceError(
+                "Instance %s is not bound to a Session; "
+                "attribute refresh operation cannot proceed" % (state_str(state))
+            )
+E           sqlalchemy.orm.exc.DetachedInstanceError: Instance <EnrollmentSession at 0x2186b8baec0> is not bound to a Session; attribute refresh operation cannot proceed (Background on this error at: https://sqlalche.me/e/20/bhk3)
+
+D:\Python_3.10_Installed_Liberaries\lib\site-packages\sqlalchemy\orm\loading.py:1607: DetachedInstanceError
+---------------------------- Captured stdout call -----------------------------
+[ENROLLMENT] enroll_session_id = 1
+[ENROLLMENT] profile_image_path = fake_profile.jpg
+[ENROLLMENT] resolved_profile_path = fake_profile.jpg
+[ENROLLMENT] profile_exists = True
+[ENROLLMENT] checkpoint_count = 5
+[ENROLLMENT] transition_count = 8
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_front_left. Graceful fallback to NULL.
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_front_left. Graceful fallback to NULL.
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_left_right. Graceful fallback to NULL.
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_left_right. Graceful fallback to NULL.
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_right_up. Graceful fallback to NULL.
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_right_up. Graceful fallback to NULL.
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_up_down. Graceful fallback to NULL.
+[BIOMETRIC] Geometry extraction unavailable for transition pose additional_up_down. Graceful fallback to NULL.
+[BIOMETRIC] Enrollment session 1 successfully completed for USN 24AI002.
+___________________________ test_retry_verification ___________________________
+
+mock_embedder_get = <MagicMock name='get_instance' id='2303906784272'>
+mock_imread = <MagicMock name='imread' id='2303907786960'>
+mock_exists = <MagicMock name='exists' id='2303907775584'>
+client = <FlaskClient <Flask 'app'>>
+
+    @patch('core_logic.enrollment_pipeline.os.path.exists')
+    @patch('core_logic.enrollment_pipeline.cv2.imread')
+    @patch('core_logic.enrollment_pipeline.ArcFaceEmbedder.get_instance')
+    def test_retry_verification(mock_embedder_get, mock_imread, mock_exists, client):
+        mock_exists.return_value = True
+        mock_imread.return_value = np.zeros((112, 112, 3), dtype=np.uint8)
+    
+        mock_embedder = MagicMock()
+        mock_embedder_get.return_value = mock_embedder
+    
+        client.post('/signup', data={
+            'usn': '24AI003',
+            'full_name': 'Test Student 3',
+            'work_email': 'test3@example.com',
+            'password': 'password123',
+            'confirm_password': 'password123'
+        })
+        client.post('/biometric_consent', data={'consent': 'on'})
+    
+        with app.app_context():
+            user = User.query.filter_by(email='test3@example.com').first()
+            student = MasterStudent.query.filter_by(user_id=user.id).first()
+            enroll_session = EnrollmentSession.query.filter_by(usn=student.usn).order_by(EnrollmentSession.id.desc()).first()
+            student.profile_image_path = "fake_profile.jpg"
+            db.session.commit()
+    
+            with client.session_transaction() as sess:
+                sess['user_id'] = user.id
+                sess['transition_candidates'] = {
+                    "front_left": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}],
+                    "left_right": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}],
+                    "right_up": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}],
+                    "up_down": [{'file_path': 'fake.jpg', 'quality': 1.0}, {'file_path': 'fake.jpg', 'quality': 1.0}]
+                }
+    
+            for pose in ['front', 'left', 'right', 'up', 'down']:
+                db.session.add(StudentsEncoding(
+                    usn=student.usn,
+                    enrollment_session_id=enroll_session.id,
+                    pose_label=pose,
+                    is_representative=False,
+                    quality_score=1.0,
+                    is_active=False
+                ))
+            db.session.commit()
+    
+        # Simulate embedding failure on 8th call (additional_right_up_1)
+        def embedder_side_effect(img):
+            if mock_embedder.generate_embedding.call_count == 8:
+                return None
+            return np.random.rand(512).astype(np.float32)
+    
+        mock_embedder.generate_embedding.side_effect = embedder_side_effect
+    
+        response = client.post('/api/enrollment/process')
+        data = response.get_json()
+        assert data['status'] == 'error'
+        assert 'failed_pose' in data
+>       assert 'additional_' in data['failed_pose']
+E       AssertionError: assert 'additional_' in 'uploaded_image'
+
+tests\test_enrollment_flow.py:386: AssertionError
+---------------------------- Captured stdout call -----------------------------
+[ENROLLMENT] enroll_session_id = 1
+[ENROLLMENT] profile_image_path = fake_profile.jpg
+[ENROLLMENT] resolved_profile_path = fake_profile.jpg
+[ENROLLMENT] profile_exists = True
+[ENROLLMENT] checkpoint_count = 5
+[ENROLLMENT] transition_count = 8
+============================== warnings summary ===============================
+<frozen importlib._bootstrap>:241
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+<frozen importlib._bootstrap>:241
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+<frozen importlib._bootstrap>:241
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+
+tests/test_enrollment_flow.py::test_signup_creates_user_and_student
+tests/test_enrollment_flow.py::test_profile_image_upload
+  D:\Programming\EduSense\app.py:256: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    user = User.query.get(user_id)
+
+tests/test_enrollment_flow.py::test_teacher_signup
+tests/test_enrollment_flow.py::test_hod_signup
+  D:\Programming\EduSense\app.py:344: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    user = User.query.get(user_id)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_enrollment_flow.py::test_geometry_fallback - sqlalchemy.orm...
+FAILED tests/test_enrollment_flow.py::test_retry_verification - AssertionErro...
+================== 2 failed, 7 passed, 7 warnings in 29.60s ===================

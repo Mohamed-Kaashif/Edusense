@@ -1,10 +1,10 @@
-import google.generativeai as genai
+from google import genai
 import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
 # 🔑 SET YOUR GEMINI KEY
-genai.configure(api_key="AIzaSyDWDp3hIyWL7o1NHyYeu0LI0p1OWIGWIRw")
+client = genai.Client(api_key="AIzaSyDWDp3hIyWL7o1NHyYeu0LI0p1OWIGWIRw")
 
 # Load embedding model
 embed_model = SentenceTransformer('all-MiniLM-L6-v2')
@@ -50,7 +50,9 @@ User Question:
 Answer:
 """
 
-    model = genai.GenerativeModel("gemini-2.5-flash")
-    response = model.generate_content(prompt)
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
 
     return response.text

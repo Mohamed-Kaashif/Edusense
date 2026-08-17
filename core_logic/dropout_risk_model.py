@@ -30,11 +30,11 @@ try:
     if os.path.exists(MODEL_PATH):
         with open(MODEL_PATH, 'rb') as file:
             DROPOUT_MODEL = pickle.load(file)
-        print(f"✅ Dropout model loaded successfully.")
+        print(f"[OK] Dropout model loaded successfully.")
     else:
-        print(f"⚠️ Warning: Model file not found at {MODEL_PATH}. Using mock logic.")
+        print(f"[WARNING] Model file not found at {MODEL_PATH}. Using mock logic.")
 except Exception as e:
-    print(f"❌ Error loading model (Prediction will fail): {e}")
+    print(f"[ERROR] Error loading model (Prediction will fail): {e}")
     DROPOUT_MODEL = None
 
 
@@ -103,7 +103,7 @@ def calculate_dropout_risk(master_df: pd.DataFrame):
             master_df.update(df_for_prediction['risk_score'])
             
         except Exception as e:
-            print(f"❌ ERROR during prediction: {e}")
+            print(f"[ERROR] ERROR during prediction: {e}")
             message = "MODEL EXECUTION FAILED."
             # If ML fails, the 100% risk override still stands.
 

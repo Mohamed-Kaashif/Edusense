@@ -131,13 +131,49 @@
 <h2 class="font-headline-md text-headline-md text-primary">Create an Account</h2>
 </div>
 <form method="POST" action="/signup" class="space-y-lg">
+    <!-- Account Type Selector -->
+    <div class="space-y-xs">
+        <label class="font-label-bold text-label-bold text-primary flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[16px]" data-icon="group">group</span>
+            Account Type
+        </label>
+        <div class="grid grid-cols-2 gap-md bg-slate-100 p-1.5 rounded-lg border border-outline-variant">
+            <button type="button" id="role-btn-student" onclick="selectRole('student')" class="py-2 text-sm font-semibold rounded bg-primary text-white shadow-sm transition-all focus:outline-none">
+                Student
+            </button>
+            <button type="button" id="role-btn-faculty" onclick="selectRole('faculty')" class="py-2 text-sm font-semibold rounded text-slate-600 hover:text-primary transition-all focus:outline-none">
+                Faculty
+            </button>
+        </div>
+        
+        <div id="faculty-type-container" class="hidden mt-2">
+            <div class="grid grid-cols-2 gap-md bg-slate-100 p-1.5 rounded-lg border border-outline-variant">
+                <button type="button" id="role-btn-teacher" onclick="selectFacultyType('teacher')" class="py-2 text-sm font-semibold rounded bg-primary text-white shadow-sm transition-all focus:outline-none">
+                    Teacher
+                </button>
+                <button type="button" id="role-btn-hod" onclick="selectFacultyType('hod')" class="py-2 text-sm font-semibold rounded text-slate-600 hover:text-primary transition-all focus:outline-none">
+                    HOD
+                </button>
+            </div>
+        </div>
+        
+        <input type="hidden" name="role" id="role-input" value="student">
+    </div>
+    <!-- USN -->
+<div class="space-y-xs" id="usn-container">
+<label class="font-label-bold text-label-bold text-primary flex items-center gap-xs" for="usn">
+<span class="material-symbols-outlined text-[16px]" data-icon="badge">badge</span>
+                        USN
+                    </label>
+<input name="usn" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="usn" placeholder="e.g. 24AI001" type="text" required/>
+</div>
     <!-- Full Name -->
 <div class="space-y-xs">
 <label class="font-label-bold text-label-bold text-primary flex items-center gap-xs" for="full_name">
 <span class="material-symbols-outlined text-[16px]" data-icon="person">person</span>
                         Full Name
                     </label>
-<input name= "full_name"class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="full_name" name="full_name" placeholder="John Doe" type="text"/>
+<input name="full_name" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="full_name" placeholder="John Doe" type="text" required/>
 </div>
 <!-- College Email -->
 <div class="space-y-xs">
@@ -145,7 +181,7 @@
 <span class="material-symbols-outlined text-[16px]" data-icon="mail">mail</span>
                         College Email
                     </label>
-<input name = "work_email" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="work_email" name="work_email" placeholder="john@college.edu" type="email"/>
+<input name="work_email" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="work_email" placeholder="john@college.edu" type="email" required/>
 </div>
 <!-- Password -->
 <div class="space-y-xs">
@@ -154,12 +190,22 @@
                         Password
                     </label>
 <div class="relative">
-<input name = "password" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="password" name="password" placeholder="••••••••" type="password"/>
+<input name="password" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="password" placeholder="••••••••" type="password" required/>
 <button class="absolute right-md top-1/2 -translate-y-1/2 text-surface-tint hover:text-primary transition-colors" type="button">
 <span class="material-symbols-outlined text-[20px]" data-icon="visibility">visibility</span>
 </button>
 </div>
 <p class="font-label-bold text-[10px] text-outline uppercase tracking-tight">Minimum 8 characters with one special symbol</p>
+</div>
+<!-- Confirm Password -->
+<div class="space-y-xs">
+<label class="font-label-bold text-label-bold text-primary flex items-center gap-xs" for="confirm_password">
+<span class="material-symbols-outlined text-[16px]" data-icon="lock">lock</span>
+                        Confirm Password
+                    </label>
+<div class="relative">
+<input name="confirm_password" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-md py-[10px] text-body-md font-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-on-primary-container" id="confirm_password" placeholder="••••••••" type="password" required/>
+</div>
 </div>
 <!-- Terms & Conditions -->
 <div class="flex items-start">
@@ -194,4 +240,48 @@
 <div class="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-secondary-container/20 rounded-full blur-[100px]"></div>
 <div class="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary-fixed/30 rounded-full blur-[100px]"></div>
 </div>
+<script>
+    function selectRole(role) {
+        const studentBtn = document.getElementById('role-btn-student');
+        const facultyBtn = document.getElementById('role-btn-faculty');
+        const roleInput = document.getElementById('role-input');
+        const usnFieldContainer = document.getElementById('usn-container');
+        const usnInput = document.getElementById('usn');
+        const facultyTypeContainer = document.getElementById('faculty-type-container');
+        
+        if (role === 'student') {
+            studentBtn.className = "py-2 text-sm font-semibold rounded bg-primary text-white shadow-sm transition-all focus:outline-none";
+            facultyBtn.className = "py-2 text-sm font-semibold rounded text-slate-600 hover:text-primary transition-all focus:outline-none";
+            facultyTypeContainer.classList.add('hidden');
+            usnFieldContainer.classList.remove('hidden');
+            usnInput.required = true;
+            roleInput.value = 'student';
+        } else {
+            facultyBtn.className = "py-2 text-sm font-semibold rounded bg-primary text-white shadow-sm transition-all focus:outline-none";
+            studentBtn.className = "py-2 text-sm font-semibold rounded text-slate-600 hover:text-primary transition-all focus:outline-none";
+            facultyTypeContainer.classList.remove('hidden');
+            usnFieldContainer.classList.add('hidden');
+            usnInput.required = false;
+            usnInput.value = "";
+            // Default to teacher when faculty is selected
+            selectFacultyType('teacher');
+        }
+    }
+
+    function selectFacultyType(type) {
+        const teacherBtn = document.getElementById('role-btn-teacher');
+        const hodBtn = document.getElementById('role-btn-hod');
+        const roleInput = document.getElementById('role-input');
+        
+        roleInput.value = type;
+        
+        if (type === 'teacher') {
+            teacherBtn.className = "py-2 text-sm font-semibold rounded bg-primary text-white shadow-sm transition-all focus:outline-none";
+            hodBtn.className = "py-2 text-sm font-semibold rounded text-slate-600 hover:text-primary transition-all focus:outline-none";
+        } else {
+            hodBtn.className = "py-2 text-sm font-semibold rounded bg-primary text-white shadow-sm transition-all focus:outline-none";
+            teacherBtn.className = "py-2 text-sm font-semibold rounded text-slate-600 hover:text-primary transition-all focus:outline-none";
+        }
+    }
+</script>
 </body></html>

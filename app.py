@@ -1,4 +1,7 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
+
 from datetime import datetime, timedelta
 import json
 import time
@@ -7,9 +10,7 @@ import threading
 import ast
 import random
 
-from chatbot.chatbot_engine import get_bot_response
-
-from flask import Flask, render_template, request, redirect, jsonify, Response, send_from_directory, session,redirect, url_for
+from flask import Flask, render_template, request, redirect, jsonify, Response, send_from_directory, session, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # Optional (keep if using CV)
@@ -25,20 +26,85 @@ from chatbot.chatbot_engine import get_bot_response
 app = Flask(__name__)
 app.secret_key = "supersecretkey"
 
-DATA_DIR = 'data'
-MASTER_FILE = os.path.join(DATA_DIR, 'students_master.csv')
+# NEW DB CONFIG
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'postgresql://postgres:postgres@localhost:5432/postgres')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
+from core_logic.db import db, User, MasterStudent, StudentProfileSurvey, EnrollmentSession, ModelVersion, StudentsEncoding, MasterFaculty
+db.init_app(app)
+
+DATA_DIR = 'data'
 FILE_LOCK = threading.Lock()
 
 # ---------------- HELPER FUNCTIONS ----------------
 
-def load_master_data():
-    if not os.path.exists(DATA_DIR):
-        os.makedirs(DATA_DIR)
-
-    if not os.path.exists(MASTER_FILE):
+def get_students_dataframe():
+    students = MasterStudent.query.all()
+    rows = []
+    for s in students:
+        survey = StudentProfileSurvey.query.filter_by(usn=s.usn).first()
+        email = s.user.email if s.user else ""
+        
+        family_income = 0.0
+        if survey and survey.family_income_bracket:
+            try:
+                family_income = float(survey.family_income_bracket)
+            except ValueError:
+                pass
+                
+        parental_education = survey.parental_education_level if (survey and survey.parental_education_level) else 'Unknown'
+        scholarship = 1 if (survey and survey.scholarship_status == 'Yes') else 0
+        extra_curricular = int(survey.extra_curricular_participation or 0) if survey else 0
+        sports_participation = int(survey.sports_participation or 0) if survey else 0
+        study_hours = float(survey.study_hours_per_week_self_reported or 0) if survey else 0
+        
+        # Calculate attendance from daily CSV files
+        attendance_count = 0
+        total_days = 0
+        
+        if os.path.exists(DATA_DIR):
+            for file in os.listdir(DATA_DIR):
+                if file.startswith("attendance_") and file.endswith(".csv"):
+                    total_days += 1
+                    try:
+                        att_df = pd.read_csv(os.path.join(DATA_DIR, file))
+                        if 'student_id' in att_df.columns:
+                            match = att_df[att_df['student_id'] == s.usn]
+                            if not match.empty and str(match.iloc[0]['status']).strip().lower() == 'present':
+                                attendance_count += 1
+                    except Exception:
+                        pass
+                        
+        if total_days == 0:
+            total_days = 1
+            
+        row = {
+            'student_id': s.usn,
+            'name': s.name,
+            'email': email,
+            'attendance_count': attendance_count,
+            'total_days': total_days,
+            'age': 20.0,
+            'cgpa': 0.0,
+            'study_hours_per_week': study_hours,
+            'assignments_submitted': 0,
+            'projects_completed': 0,
+            'past_failures': 0,
+            'family_income': family_income,
+            'parental_education': parental_education,
+            'department': 'Unknown',
+            'gender': s.gender or 'Unknown',
+            'scholarship': scholarship,
+            'sports_participation': sports_participation,
+            'extra_curricular': extra_curricular,
+            'total_activities': extra_curricular + sports_participation,
+        }
+        rows.append(row)
+        
+    df = pd.DataFrame(rows)
+    if df.empty:
         df = pd.DataFrame(columns=[
-            'student_id','name','email','password',
+            'student_id','name','email',
             'attendance_count','total_days',
             'age','cgpa','study_hours_per_week',
             'assignments_submitted','projects_completed',
@@ -47,38 +113,8 @@ def load_master_data():
             'scholarship','sports_participation',
             'extra_curricular','total_activities'
         ])
-        df.to_csv(MASTER_FILE, index=False)
-    else:
-        df = pd.read_csv(MASTER_FILE)
-
-    # Ensure required cols exist
-    for col in ['email','password']:
-        if col not in df.columns:
-            df[col] = ''
-    # REMOVE DUPLICATE COLUMNS
-    df = df.loc[:, ~df.columns.duplicated()]
-
-# FILL MISSING VALUES (VERY IMPORTANT FOR ML)
-    df.fillna({
-        'age': 20,
-        'cgpa': 0,
-        'study_hours_per_week': 0,
-        'assignments_submitted': 0,
-        'projects_completed': 0,
-        'past_failures': 0,
-        'family_income': 0,
-        'parental_education': 'Unknown',
-        'department': 'Unknown',
-        'gender': 'Unknown',
-        'scholarship': 0,
-        'sports_participation': 0,
-        'extra_curricular': 0,
-        'total_activities': 0,
-        'attendance_count': 0,
-        'total_days': 1
-    }, inplace=True)
-    print(df.head())
     return df
+
 
 
 def get_daily_attendance_df(date_str):
@@ -110,36 +146,7 @@ def log_attendance_entry(student_id, student_name):
 
     return {"status": "success"}
 
-known_encodings = []
-known_names = []
-known_ids = []
-
-def load_known_faces():
-    global known_encodings, known_names, known_ids
-
-    df = load_master_data()
-
-    if 'face_encoding' not in df.columns:
-        print("⚠️ No face encodings found")
-        return
-
-    known_encodings = []
-    known_names = []
-    known_ids = []
-
-    for _, row in df.iterrows():
-        if pd.isna(row.get('face_encoding')):
-            continue
-
-        try:
-            encoding = np.array(ast.literal_eval(row['face_encoding']))
-            known_encodings.append(encoding)
-            known_names.append(row['name'])
-            known_ids.append(row['student_id'])
-        except:
-            continue
-
-    print(f"✅ Loaded {len(known_encodings)} known faces")
+# Removed legacy global encodings
 
 # ---------------- ROUTES ----------------
 
@@ -149,112 +156,181 @@ def login():
     if request.method == 'POST':
         identifier = request.form['identifier']
         password = request.form['password']
-
-        df = load_master_data()
-
-        user = df[df['email'] == identifier]
-
-        if user.empty:
-            user = df[df['student_id'] == identifier]
-
-        if not user.empty:
-            stored_password = user.iloc[0]['password']
-
-            if check_password_hash(stored_password, password):
-                session['user_email'] = user.iloc[0]['email']  # ✅ FIXED
+        user = User.query.filter_by(email=identifier).first()
+        if not user:
+            # Try by USN
+            student = MasterStudent.query.filter_by(usn=identifier).first()
+            if student:
+                user = student.user
+        
+        if user:
+            if check_password_hash(user.password_hash, password):
+                session['user_email'] = user.email
+                session['user_id'] = user.id
                 return redirect('/dashboard')
             else:
                 return "Wrong password"
-
         return "User not found"
-
     return render_template('login.html')
+
 
 
 # ---------------- SIGNUP ----------------
 
 @app.route('/signup', methods=['GET','POST'])
 def signup():
-    if "user_email" not in session:
-        return redirect(url_for("login"))
     if request.method == 'POST':
-        name = request.form['full_name']
-        email = request.form['work_email']
-        password = request.form['password']
-
-        df = load_master_data()
-
-        if email in df['email'].values:
-            return "User already exists"
-
-        hashed_password = generate_password_hash(password)
-
-        new_user = {
-            "student_id": f"S{len(df)+1}",
-            "name": name,
-            "email": email,
-            "password": hashed_password,
-            "attendance_count": 0,
-            "total_days": 1
-        }
-
-        df = pd.concat([df, pd.DataFrame([new_user])], ignore_index=True)
-        df.to_csv(MASTER_FILE, index=False)
-
-        # store in session
-        session['user_email'] = email
-
-        return redirect('/complete_profile')
-
+        role = request.form.get('role', 'student').strip()
+        name = request.form.get('full_name', '').strip()
+        email = request.form.get('work_email', '').strip()
+        password = request.form.get('password', '')
+        confirm_password = request.form.get('confirm_password', '')
+        
+        if not name or not email or not password:
+            return "All fields are required"
+            
+        if password != confirm_password:
+            return "Passwords do not match"
+            
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            return "User with this email already exists"
+            
+        if role == 'student':
+            usn = request.form.get('usn', '').strip()
+            if not usn:
+                return "USN is required for student accounts"
+                
+            existing_student = MasterStudent.query.filter_by(usn=usn).first()
+            if existing_student:
+                return "Student with this USN already exists"
+                
+            hashed_password = generate_password_hash(password)
+            new_user = User(email=email, password_hash=hashed_password, role='student')
+            db.session.add(new_user)
+            db.session.flush()
+            
+            new_student = MasterStudent(usn=usn, user_id=new_user.id, name=name, enrollment_status='pending_biometric')
+            db.session.add(new_student)
+            
+            try:
+                db.session.commit()
+                session['user_email'] = email
+                session['user_id'] = new_user.id
+                return redirect('/complete_profile')
+            except Exception as e:
+                db.session.rollback()
+                return f"Error creating student account: {str(e)}"
+        elif role in ['teacher', 'hod']:
+            hashed_password = generate_password_hash(password)
+            new_user = User(email=email, password_hash=hashed_password, role=role)
+            db.session.add(new_user)
+            db.session.flush()
+            
+            new_faculty = MasterFaculty(user_id=new_user.id, name=name, is_class_teacher=False, is_active=True)
+            db.session.add(new_faculty)
+            
+            try:
+                db.session.commit()
+                session['user_email'] = email
+                session['user_id'] = new_user.id
+                return redirect('/dashboard')
+            except Exception as e:
+                db.session.rollback()
+                return f"Error creating account: {str(e)}"
+        else:
+            return "Invalid role specified"
+            
     return render_template('signup.html')
+
 
 
 # ---------------- COMPLETE PROFILE ----------------
 
 @app.route('/complete_profile', methods=['GET','POST'])
 def complete_profile():
-    if "user_email" not in session:
+    if "user_id" not in session:
         return redirect(url_for("login"))
-    if request.method == 'POST':
-        df = load_master_data()
-
-        email = session.get('user_email')
-
-        if not email:
-            return "Session expired. Please login again."
-
-        user_index = df[df['email'] == email].index
-
-        if len(user_index) == 0:
-            return "User not found"
-
-        idx = user_index[0]
-
-        df.at[idx, 'age'] = int(request.form['age'])
-        df.at[idx, 'gender'] = request.form['gender']
-        df.at[idx, 'cgpa'] = float(request.form['cgpa'])
-        df.at[idx, 'study_hours_per_week'] = int(request.form['study_hours_per_week'])
-        df.at[idx, 'department'] = request.form['department']
-        df.at[idx, 'assignments_submitted'] = int(request.form['assignments_submitted'])
-        df.at[idx, 'projects_completed'] = int(request.form['projects_completed'])
-        df.at[idx, 'past_failures'] = int(request.form['past_failures'])
-        df.at[idx, 'family_income'] = float(request.form['family_income'])
-        df.at[idx, 'parental_education'] = request.form['parental_education']
-
-        df.at[idx, 'scholarship'] = 1 if request.form['scholarship'] == 'Yes' else 0
-        df.at[idx, 'sports_participation'] = 1 if request.form['sports_participation'] == 'Yes' else 0
-        df.at[idx, 'extra_curricular'] = 1 if request.form['extra_curricular'] == 'Yes' else 0
-
-        df.at[idx, 'total_activities'] = (
-            df.at[idx, 'sports_participation'] +
-            df.at[idx, 'extra_curricular']
-        )
-
-        df.to_csv(MASTER_FILE, index=False)
-
+        
+    user_id = session['user_id']
+    user = User.query.get(user_id)
+    if user and user.role != 'student':
         return redirect('/dashboard')
-
+        
+    student = MasterStudent.query.filter_by(user_id=user_id).first()
+    if not student:
+        return "Student record not found"
+        
+    if request.method == 'POST':
+        student.gender = request.form.get('gender')
+        
+        # Create student profile survey
+        survey = StudentProfileSurvey.query.filter_by(usn=student.usn).first()
+        if not survey:
+            survey = StudentProfileSurvey(usn=student.usn)
+            db.session.add(survey)
+            
+        survey.family_income_bracket = request.form.get('family_income')
+        survey.parental_education_level = request.form.get('parental_education')
+        survey.scholarship_status = 'Yes' if request.form.get('scholarship') == 'Yes' else 'No'
+        
+        try:
+            survey.extra_curricular_participation = float(1 if request.form.get('extra_curricular') == 'Yes' else 0)
+            survey.sports_participation = float(1 if request.form.get('sports_participation') == 'Yes' else 0)
+            survey.study_hours_per_week_self_reported = float(request.form.get('study_hours_per_week', 0))
+        except ValueError:
+            pass
+            
+        profile_image = request.files.get('profile_image')
+        if profile_image and profile_image.filename:
+            from werkzeug.utils import secure_filename
+            import os
+            
+            ext = os.path.splitext(secure_filename(profile_image.filename))[1]
+            if ext.lower() not in ['.png', '.jpg', '.jpeg']:
+                return "Invalid image format. Use PNG or JPG."
+                
+            img_bytes = profile_image.read()
+            profile_image.seek(0)
+            
+            nparr = np.frombuffer(img_bytes, np.uint8)
+            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+            if img is not None:
+                from core_logic.enrollment_pipeline import validate_profile_image
+                is_valid, err_msg = validate_profile_image(img)
+                if not is_valid:
+                    return render_template('complete_profile.html', error=f"Profile image validation failed: {err_msg}")
+                
+                StudentsEncoding.query.filter_by(usn=student.usn, pose_label='uploaded_image').delete()
+                
+                new_encoding = StudentsEncoding(
+                    usn=student.usn,
+                    enrollment_session_id=None,
+                    model_version_id=None,
+                    pose_label='uploaded_image',
+                    is_representative=True,
+                    quality_score=1.0,
+                    is_active=True
+                )
+                db.session.add(new_encoding)
+            
+            image_name = f"{student.usn}{ext}"
+            image_dir = os.path.join(app.root_path, 'static', 'profile_images')
+            os.makedirs(image_dir, exist_ok=True)
+            image_path = os.path.join(image_dir, image_name)
+            
+            profile_image.save(image_path)
+            student.profile_image_path = f"/static/profile_images/{image_name}"
+        
+        try:
+            db.session.commit()
+            return redirect('/biometric_consent')
+        except Exception as e:
+            db.session.rollback()
+            return f"Error updating profile: {str(e)}"
+            
     return render_template('complete_profile.html')
+
 
 
 # ---------------- DASHBOARD ----------------
@@ -264,22 +340,57 @@ def dashboard():
     if "user_email" not in session:
         return redirect(url_for("login"))
 
-    df = load_master_data()
-
+    user_id = session.get('user_id')
+    user = User.query.get(user_id)
+    if not user:
+        return redirect(url_for("logout"))
+        
+    if user.role == 'student':
+        student = MasterStudent.query.filter_by(user_id=user_id).first()
+        if not student:
+            return "Student record not found"
+        # Check onboarding stages
+        if not student.profile_image_path:
+            return redirect('/complete_profile')
+        if not student.consent_given_at:
+            return redirect('/biometric_consent')
+        if student.enrollment_status != 'enrolled':
+            return redirect('/face_capture')
+            
+        return render_template(
+            'dashboard.html',
+            role='student',
+            student=student,
+            today_date=datetime.now().strftime("%d %b %Y")
+        )
+        
+    # Faculty Dashboard
+    total_students = MasterStudent.query.count()
     today = datetime.now().strftime("%Y-%m-%d")
     attendance_df = get_daily_attendance_df(today)
-
-    total_students = len(df)
     present = len(attendance_df)
-
     attendance_percentage = round((present / total_students)*100, 2) if total_students else 0
+    
+    absent_count = total_students - present
+    
+    live_feed = []
+    if not attendance_df.empty:
+        live_feed = attendance_df.to_dict(orient='records')
+        live_feed = sorted(live_feed, key=lambda x: x.get('timestamp', ''), reverse=True)
+        
+    faculty = MasterFaculty.query.filter_by(user_id=user_id).first()
 
     return render_template(
         'dashboard.html',
+        role=user.role,
+        faculty=faculty,
         total_students=total_students,
         present_today=present,
+        absent_count=absent_count,
+        late_count=0,
         attendance_percentage=attendance_percentage,
-        today_date=datetime.now().strftime("%d %b %Y")
+        today_date=datetime.now().strftime("%d %b %Y"),
+        live_feed=live_feed
     )
 
 
@@ -289,13 +400,14 @@ def dashboard():
 def reports():
     if "user_email" not in session:
         return redirect(url_for("login"))
+    user_id = session.get('user_id')
+    user = User.query.get(user_id)
+    if not user or user.role == 'student':
+        return "Unauthorized", 403
     try:
-        df = load_master_data()
+        df = get_students_dataframe()
 
         df = df.loc[:, ~df.columns.duplicated()]
-
-        # Remove unwanted columns
-        df = df.drop(columns=[col for col in ['password','face_encoding'] if col in df.columns])
 
         numeric_cols = [
             'attendance_count','total_days','cgpa',
@@ -313,7 +425,7 @@ def reports():
         result = calculate_dropout_risk(df)
 
         if isinstance(result, tuple):
-            risk_message = result[1]
+            risk_message = result[1].get("message", "") if isinstance(result[1], dict) else str(result[1])
         else:
             risk_message = result.get("message", "")
 
@@ -341,68 +453,7 @@ def reports():
     except Exception as e:
         return f"ERROR: {str(e)}"
     
-def generate_frames(camera):
-    load_known_faces()
-    while True:
-        frame = camera.get_frame()
-
-        if frame is None:
-            continue
-
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-
-        face_locations = face_recognition.face_locations(rgb_frame)
-        face_encodings = face_recognition.face_encodings(rgb_frame, face_locations)
-
-        for (top, right, bottom, left), face_encoding in zip(face_locations, face_encodings):
-
-            name = "Unknown"
-            student_id = None
-
-            if len(known_encodings) > 0:
-                matches = face_recognition.compare_faces(known_encodings, face_encoding, tolerance=0.7)
-                face_distances = face_recognition.face_distance(known_encodings, face_encoding)
-
-                if len(face_distances) > 0:
-                    best_match_index = np.argmin(face_distances)
-
-                    if face_distances[best_match_index] < 0.6:
-                        name = known_names[best_match_index]
-                        student_id = known_ids[best_match_index]
-
-                        # ✅ Mark attendance
-                        log_attendance_entry(student_id, name)
-
-            # 🎯 Draw box
-            cv2.rectangle(frame, (left, top), (right, bottom), (0, 255, 0), 2)
-
-            # 🎯 Draw name
-            cv2.putText(frame, name, (left, top - 10),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 255, 0), 2)
-
-        ret, buffer = cv2.imencode('.jpg', frame)
-        frame_bytes = buffer.tobytes()
-
-        yield (b'--frame\r\n'
-               b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
-
-@app.route('/mobile_face_feed')
-def mobile_face_feed():
-    if "user_email" not in session:
-        return redirect(url_for("login"))
-
-    camera = get_camera_instance("http://10.245.50.235:8080/video")  # ⚠️ CHANGE THIS
-
-    return Response(
-        generate_frames(camera),
-        mimetype='multipart/x-mixed-replace; boundary=frame'
-    )
-@app.route('/live_camera')
-def live_camera():
-    if "user_email" not in session:
-        return redirect(url_for("login"))
-
-    return render_template("webcam.html")
+# Removed legacy demo camera routes
 
 # ---------------- ATTENDANCE ----------------
 
@@ -410,6 +461,10 @@ def live_camera():
 def attendance():
     if "user_email" not in session:
         return redirect(url_for("login"))
+    user_id = session.get('user_id')
+    user = User.query.get(user_id)
+    if not user or user.role == 'student':
+        return "Unauthorized", 403
 
     today = datetime.now().strftime("%Y-%m-%d")
     df = get_daily_attendance_df(today)
@@ -427,8 +482,8 @@ def chat():
         data = request.get_json()
         query = data.get("message", "")
 
-        # Load your real data
-        master_df = pd.read_csv("data/students_master.csv")
+        # Load data from PostgreSQL
+        master_df = get_students_dataframe()
 
         # Get latest attendance file (you can improve later)
         daily_df = pd.read_csv("data/attendance_2025-12-09.csv")
@@ -442,7 +497,7 @@ def chat():
 
 @app.route('/api/chatbot', methods=['POST'])
 def chatbot_api():
-    df = load_master_data()
+    df = get_students_dataframe()
     today = datetime.now().strftime("%Y-%m-%d")
     attendance_df = get_daily_attendance_df(today)
 
@@ -471,13 +526,169 @@ def download_attendance():
 #----------------- Logout ----------------
 @app.route("/logout")
 def logout():
-    session.pop("user", None)
+    session.clear()
     return redirect(url_for("login"))
 
+
+@app.route('/biometric_consent', methods=['GET', 'POST'])
+def biometric_consent():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+        
+    if request.method == 'POST':
+        user_id = session['user_id']
+        student = MasterStudent.query.filter_by(user_id=user_id).first()
+        if not student:
+            return "Student record not found"
+            
+        if student.enrollment_status == 'enrolled':
+            return "You have already completed biometric enrollment."
+            
+        if request.form.get('consent'):
+            # Check for existing pending session to avoid duplicates
+            existing_session = EnrollmentSession.query.filter_by(usn=student.usn, status='pending').first()
+            if not existing_session:
+                new_session = EnrollmentSession(usn=student.usn, status='pending')
+                db.session.add(new_session)
+                
+            try:
+                # Record consent
+                student.consent_given_at = datetime.utcnow()
+                db.session.commit()
+                return redirect('/face_capture')
+            except Exception as e:
+                db.session.rollback()
+                return f"Error creating enrollment session: {str(e)}"
+                
+        return redirect('/dashboard')
+        
+    return render_template('biometric_consent.html')
+
+@app.route('/face_capture')
+def face_capture():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    return render_template('face_capture.html')
+
+@app.route('/api/enrollment/status', methods=['GET'])
+def enrollment_status():
+    if "user_id" not in session:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+        
+    user_id = session['user_id']
+    student = MasterStudent.query.filter_by(user_id=user_id).first()
+    if not student:
+        return jsonify({"status": "error", "message": "Student not found"}), 404
+        
+    enroll_session = EnrollmentSession.query.filter_by(usn=student.usn).order_by(EnrollmentSession.id.desc()).first()
+    if not enroll_session:
+        return jsonify({"status": "error", "message": "No active enrollment session"}), 404
+        
+    from core_logic.enrollment_pipeline import get_active_checkpoint
+    from core_logic.db import StudentsEncoding
+    
+    active_checkpoint = get_active_checkpoint(enroll_session.id)
+    
+    encodings = StudentsEncoding.query.filter_by(enrollment_session_id=enroll_session.id).all()
+    completed_checkpoints = [enc.pose_label.upper() for enc in encodings]
+    
+    return jsonify({
+        "status": "success",
+        "current_checkpoint": active_checkpoint,
+        "completed_checkpoints": completed_checkpoints,
+        "enrollment_session_status": enroll_session.status
+    })
+
+@app.route('/api/enrollment/validate_frame', methods=['POST'])
+def enrollment_validate_frame():
+    if "user_id" not in session:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+        
+    user_id = session['user_id']
+    student = MasterStudent.query.filter_by(user_id=user_id).first()
+    if not student:
+        return jsonify({"status": "error", "message": "Student not found"}), 404
+        
+    enroll_session = EnrollmentSession.query.filter_by(usn=student.usn).order_by(EnrollmentSession.id.desc()).first()
+    if not enroll_session or enroll_session.status not in ['pending', 'processing', 'failed']:
+        return jsonify({"status": "error", "message": "Invalid session state"}), 400
+        
+    # Set to processing on first valid frames
+    if enroll_session.status != 'processing':
+        enroll_session.status = 'processing'
+        db.session.commit()
+        
+    try:
+        from core_logic.enrollment_pipeline import validate_and_save_frame
+        result = validate_and_save_frame(request, enroll_session)
+        return jsonify(result)
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 200
+
+@app.route('/api/enrollment/retry', methods=['POST'])
+def enrollment_retry():
+    if "user_id" not in session:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+        
+    data = request.get_json() or {}
+    failed_pose = data.get('failed_pose')
+    
+    from core_logic.enrollment_pipeline import reset_stability
+    reset_stability()
+    
+    if failed_pose:
+        if failed_pose.startswith('additional_'):
+            t_key = failed_pose.replace('additional_', '')
+            target_checkpoint = t_key.split('_')[1].upper()
+            
+            # Operate entirely on temporary workspace
+            session['retry_target'] = target_checkpoint
+            
+            # Clear candidates for this transition group
+            candidates = session.get('transition_candidates', {})
+            candidates[t_key] = []
+            session['transition_candidates'] = candidates
+            session.modified = True
+    else:
+        if 'last_checkpoint' in session:
+            del session['last_checkpoint']
+        
+    return jsonify({"status": "success", "message": "Current checkpoint reset successfully."})
+
+@app.route('/api/enrollment/process', methods=['POST'])
+def enrollment_process():
+    if "user_id" not in session:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+        
+    user_id = session['user_id']
+    student = MasterStudent.query.filter_by(user_id=user_id).first()
+    if not student:
+        return jsonify({"status": "error", "message": "Student not found"}), 404
+        
+    enroll_session = EnrollmentSession.query.filter_by(usn=student.usn).order_by(EnrollmentSession.id.desc()).first()
+    if not enroll_session or enroll_session.status not in ['pending', 'processing', 'failed']:
+        return jsonify({"status": "error", "message": "Invalid session state"}), 400
+        
+    try:
+        from core_logic.enrollment_pipeline import process_capture
+        result = process_capture(request, enroll_session)
+        return jsonify(result)
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"status": "error", "message": str(e)}), 200
 
 # ---------------- RUN ----------------
 
 if __name__ == '__main__':
-    load_known_faces()
-    print("🚀 Running on http://127.0.0.1:5000/")
+    with app.app_context():
+        # Ensure database tables exist safely via migration script
+        import subprocess
+        try:
+            subprocess.run(["python", "scripts/apply_migration.py"], check=True)
+            print("Database initialized successfully.")
+        except Exception as e:
+            print(f"Error initializing database: {e}")
+            
+    print("Running on http://127.0.0.1:5000/")
     app.run(debug=True)

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Facial Recognition Capture - Edusense ERP</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#0F172A',
+              light: '#1E293B',
+              dark: '#020617',
+            },
+            background: '#F8FAFC',
+            surface: '#FFFFFF',
+            text: {
+              main: '#0F172A',
+              muted: '#64748B',
+            },
+            border: '#E2E8F0',
+            success: '#10B981',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-fonts">
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-background min-h-screen flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 text-text-main">
+<header class="mb-8 flex items-center justify-center space-x-2 w-full max-w-md">
+<div class="bg-primary text-white p-1.5 rounded flex items-center justify-center">
+<svg class="lucide lucide-building-2" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path>
+<path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
+<path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path>
+<path d="M10 6h4"></path>
+<path d="M10 10h4"></path>
+<path d="M10 14h4"></path>
+<path d="M10 18h4"></path>
+</svg>
+</div>
+<h1 class="text-2xl font-bold tracking-tight text-primary uppercase">Edusense</h1>
+</header>
+<main class="w-full max-w-md bg-surface rounded-xl border border-border shadow-sm overflow-hidden flex flex-col">
+<div class="px-6 py-8 sm:px-10 flex-grow flex flex-col items-center">
+<div class="text-center mb-8">
+<h2 class="text-2xl font-semibold text-text-main mb-2">Facial Verification</h2>
+<p class="text-sm text-text-muted">Please position your face within the frame and follow the instructions below to complete setup.</p>
+</div>
+<div class="relative w-64 h-64 mb-6 rounded-full overflow-hidden border-4 border-dashed border-border bg-slate-100 flex items-center justify-center">
+<video id="camera-feed" class="absolute inset-0 w-full h-full object-cover hidden" style="transform: scaleX(-1);" autoplay muted playsinline></video>
+<div id="camera-placeholder" class="absolute inset-0 bg-slate-200 flex flex-col items-center justify-center text-slate-400">
+<svg class="lucide lucide-camera mb-2" fill="none" height="48" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 24 24" width="48" xmlns="http://www.w3.org/2000/svg">
+<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+<circle cx="12" cy="13" r="3"></circle>
+</svg>
+<span class="text-sm font-medium">Camera Preview</span>
+</div>
+<div class="absolute inset-0 border-4 border-transparent rounded-full pointer-events-none transition-colors duration-300" id="capture-ring"></div>
+</div>
+<div class="text-center mb-8 w-full">
+<p class="text-lg font-bold text-primary mb-1" id="instruction-text">Requesting Camera Access...</p>
+<p class="text-xs font-semibold text-amber-600 mb-3 min-h-[16px]" id="feedback-text"></p>
+<div class="w-full bg-slate-100 rounded-full h-2.5 mb-2 overflow-hidden">
+<div class="bg-primary h-2.5 rounded-full transition-all duration-300 w-0" id="progress-bar"></div>
+</div>
+<p class="text-xs text-text-muted text-right" id="timer-container"><span id="time-left">20</span>s remaining</p>
+</div>
+<button id="start-btn" class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-light focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-all mt-auto opacity-50 cursor-not-allowed" disabled type="button">
+        Start Capture
+        <svg class="ml-2 lucide lucide-arrow-right" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg">
+<path d="M5 12h14"></path>
+<path d="m12 5 7 7-7 7"></path>
+</svg>
+</button>
+</div>
+</main>
+<footer class="mt-8 text-center text-sm text-text-muted w-full max-w-md">
+<div class="flex justify-center space-x-4 mb-4">
+<a class="hover:text-primary transition-colors" href="#">Support Center</a>
+<a class="hover:text-primary transition-colors" href="#">Privacy Policy</a>
+</div>
+<div class="flex items-center justify-center space-x-2 text-xs">
+<svg class="text-slate-300" fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" viewbox="0 0 24 12" width="24" xmlns="http://www.w3.org/2000/svg">
+<rect height="8" rx="1" width="20" x="2" y="2"></rect>
+<line x1="6" x2="18" y1="6" y2="6"></line>
+</svg>
+<span>v2.4.0-release</span>
+</div>
+</footer>
+
+<script>
+    let stream = null;
+    let isCapturing = false;
+    let captureInterval = null;
+    let timerInterval = null;
+    let timeLeft = 20;
+    
+    // State machine targets
+    let currentCheckpoint = 'FRONT';
+    let completedCheckpoints = [];
+    
+    const videoElement = document.getElementById('camera-feed');
+    const placeholder = document.getElementById('camera-placeholder');
+    const startBtn = document.getElementById('start-btn');
+    const instructionText = document.getElementById('instruction-text');
+    const feedbackText = document.getElementById('feedback-text');
+    const progressBar = document.getElementById('progress-bar');
+    const timeLeftSpan = document.getElementById('time-left');
+    const captureRing = document.getElementById('capture-ring');
+    const timerContainer = document.getElementById('timer-container');
+    
+    const prompts = {
+        'FRONT': 'Look directly at the camera',
+        'LEFT': 'Slowly turn your head to the LEFT',
+        'RIGHT': 'Slowly turn your head to the RIGHT',
+        'UP': 'Slowly look UP',
+        'DOWN': 'Slowly look DOWN',
+        'COMPLETED': 'Verification Completed'
+    };
+
+    // Initialize Camera
+    async function initCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+            videoElement.srcObject = stream;
+            videoElement.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            
+            await syncStatus();
+        } catch (err) {
+            console.error("Camera access denied or error:", err);
+            instructionText.innerText = "Camera Access Denied";
+            instructionText.classList.add('text-red-500');
+            feedbackText.innerText = "Please ensure camera is connected and permissions are granted.";
+        }
+    }
+    
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+    
+    async function syncStatus() {
+        try {
+            const response = await fetch('/api/enrollment/status');
+            const data = await response.json();
+            
+            if (response.ok && data.status === 'success') {
+                currentCheckpoint = data.current_checkpoint;
+                completedCheckpoints = data.completed_checkpoints || [];
+                
+                updateProgressBar();
+                
+                if (currentCheckpoint === 'COMPLETED') {
+                    instructionText.innerText = "Biometric Onboarding Complete!";
+                    feedbackText.innerText = "";
+                    startBtn.disabled = false;
+                    startBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-red-600', 'bg-primary');
+                    startBtn.classList.add('bg-success', 'hover:bg-success-dark');
+                    startBtn.innerHTML = `Continue to Dashboard <svg class="ml-2 lucide lucide-arrow-right" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>`;
+                    startBtn.onclick = () => window.location.href = '/dashboard';
+                    timerContainer.classList.add('hidden');
+                } else {
+                    instructionText.innerText = prompts[currentCheckpoint];
+                    feedbackText.innerText = "Camera connected. Click Start to begin.";
+                    startBtn.disabled = false;
+                    startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    startBtn.onclick = startCapture;
+                    timerContainer.classList.add('hidden');
+                }
+            } else {
+                feedbackText.innerText = data.message || "Failed to synchronize status.";
+            }
+        } catch (err) {
+            console.error("Status synchronization failed", err);
+            feedbackText.innerText = "Server communication error.";
+        }
+    }
+    
+    function updateProgressBar() {
+        const totalSteps = 5;
+        const completedCount = completedCheckpoints.length;
+        const percentage = (completedCount / totalSteps) * 100;
+        progressBar.style.width = `${percentage}%`;
+    }
+    
+    function startCapture() {
+        isCapturing = true;
+        timeLeft = 20;
+        timeLeftSpan.innerText = timeLeft;
+        timerContainer.classList.remove('hidden');
+        
+        startBtn.disabled = true;
+        startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        startBtn.innerHTML = `
+          <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Capturing ${currentCheckpoint}...
+        `;
+        
+        instructionText.innerText = prompts[currentCheckpoint];
+        feedbackText.innerText = "Keep pose stable and follow prompts.";
+        captureRing.className = "absolute inset-0 border-4 border-dashed border-primary rounded-full pointer-events-none transition-colors duration-300";
+        
+        // Start capture loop: grab frame every 500ms
+        captureInterval = setInterval(captureFrame, 500);
+        
+        // Start timer
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timeLeftSpan.innerText = timeLeft;
+            
+            if (timeLeft <= 0) {
+                handleTimeout();
+            }
+        }, 1000);
+    }
+    
+    function handleTimeout() {
+        clearInterval(captureInterval);
+        clearInterval(timerInterval);
+        isCapturing = false;
+        
+        instructionText.innerText = "Capture Timeout";
+        feedbackText.innerText = "Unable to capture a clear image. Ensure good lighting and position.";
+        captureRing.className = "absolute inset-0 border-4 border-dashed border-red-500 rounded-full pointer-events-none transition-colors duration-300";
+        
+        startBtn.disabled = false;
+        startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        startBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+        startBtn.innerHTML = `Retry Current Step <svg class="ml-2 lucide lucide-rotate-ccw" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>`;
+        
+        startBtn.onclick = retryCurrentStep;
+    }
+    
+    async function retryCurrentStep() {
+        try {
+            startBtn.disabled = true;
+            startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            
+            const response = await fetch('/api/enrollment/retry', { method: 'POST' });
+            if (response.ok) {
+                startBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                startCapture();
+            } else {
+                feedbackText.innerText = "Failed to reset checkpoint.";
+                startBtn.disabled = false;
+                startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        } catch (err) {
+            console.error("Retry failed", err);
+            feedbackText.innerText = "Network error on retry.";
+            startBtn.disabled = false;
+            startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+    }
+    
+    async function captureFrame() {
+        if (!isCapturing || !stream) return;
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = 320; // scale down for faster transmission
+        canvas.height = 240;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+        
+        const base64Data = canvas.toDataURL('image/jpeg', 0.85);
+        
+        const formData = new FormData();
+        formData.append('frame', base64Data);
+        
+        try {
+            const response = await fetch('/api/enrollment/validate_frame', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            
+            if (!isCapturing) return; // safety if stopped
+            
+            if (response.ok) {
+                if (result.status === 'success') {
+                    // Checkpoint completed!
+                    clearInterval(captureInterval);
+                    clearInterval(timerInterval);
+                    
+                    completedCheckpoints.push(result.completed_checkpoint);
+                    currentCheckpoint = result.next_checkpoint;
+                    
+                    updateProgressBar();
+                    
+                    // Flash green ring
+                    captureRing.className = "absolute inset-0 border-4 border-solid border-success rounded-full pointer-events-none transition-colors duration-300";
+                    
+                    if (currentCheckpoint === 'COMPLETED') {
+                        isCapturing = false;
+                        await finalizeEnrollment();
+                    } else {
+                        // Pause briefly for positive reinforcement, then start next checkpoint
+                        instructionText.innerText = "Pose Captured! Transitioning...";
+                        feedbackText.innerText = "";
+                        setTimeout(() => {
+                            if (isCapturing) startCapture();
+                        }, 1000);
+                    }
+                } else if (result.status === 'progress') {
+                    // Feedback progress
+                    feedbackText.innerText = result.message;
+                    feedbackText.className = "text-xs font-semibold text-success mb-3 min-h-[16px]";
+                    captureRing.className = "absolute inset-0 border-4 border-solid border-success/50 rounded-full pointer-events-none transition-colors duration-300 animate-pulse";
+                } else if (result.status === 'error') {
+                    // Validation warning
+                    feedbackText.innerText = result.message;
+                    feedbackText.className = "text-xs font-semibold text-amber-600 mb-3 min-h-[16px]";
+                    captureRing.className = "absolute inset-0 border-4 border-dashed border-amber-500 rounded-full pointer-events-none transition-colors duration-300";
+                }
+            } else {
+                feedbackText.innerText = result.message || "Failed to process frame.";
+            }
+        } catch (err) {
+            console.error("Frame upload failed:", err);
+            feedbackText.innerText = "Camera connection lost";
+        }
+    }
+    
+    async function finalizeEnrollment() {
+        instructionText.innerText = "Finalizing Verification...";
+        feedbackText.innerText = "";
+        
+        try {
+            const response = await fetch('/api/enrollment/process', { method: 'POST' });
+            const result = await response.json();
+            
+            if (response.ok && result.status === 'success') {
+                instructionText.innerText = "Verification Success!";
+                feedbackText.innerText = "Biometric template registered successfully.";
+                feedbackText.className = "text-xs font-semibold text-success mb-3 min-h-[16px]";
+                
+                startBtn.disabled = false;
+                startBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-red-600', 'bg-primary');
+                startBtn.classList.add('bg-success', 'hover:bg-success-dark');
+                startBtn.innerHTML = `Continue to Dashboard <svg class="ml-2 lucide lucide-arrow-right" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>`;
+                startBtn.onclick = () => window.location.href = '/dashboard';
+                timerContainer.classList.add('hidden');
+                
+                stopCamera();
+            } else {
+                instructionText.innerText = "Finalization Failed";
+                feedbackText.innerText = result.message || "Consistency check failed.";
+                feedbackText.className = "text-xs font-semibold text-red-600 mb-3 min-h-[16px]";
+                
+                startBtn.disabled = false;
+                startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                startBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+                if (result.reason === 'insufficient_transition_candidates') {
+                    startBtn.innerHTML = "Retry Transition";
+                    startBtn.onclick = () => {
+                        startBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                        startCapture();
+                    };
+                } else if (result.failed_pose) {
+                    startBtn.innerHTML = "Retry Verification";
+                    startBtn.onclick = async () => {
+                        startBtn.innerHTML = "Resetting...";
+                        try {
+                            await fetch('/api/enrollment/retry', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ failed_pose: result.failed_pose })
+                            });
+                            startBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                            startCapture();
+                        } catch (e) {
+                            console.error("Retry error", e);
+                            feedbackText.innerText = "Error on retry.";
+                        }
+                    };
+                } else {
+                    startBtn.innerHTML = "Retry Finalization";
+                    startBtn.onclick = finalizeEnrollment;
+                }
+            }
+        } catch (err) {
+            console.error("Finalize error", err);
+            feedbackText.innerText = "Network error during finalization.";
+            feedbackText.className = "text-xs font-semibold text-red-600 mb-3 min-h-[16px]";
+            startBtn.disabled = false;
+            startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            startBtn.innerHTML = "Retry Finalization";
+            startBtn.onclick = finalizeEnrollment;
+        }
+    }
+    
+    window.addEventListener('load', initCamera);
+    window.addEventListener('beforeunload', stopCamera);
+</script>
+</body></html>

@@ -121,6 +121,7 @@
 <span class="material-symbols-outlined mr-3" data-icon="dashboard">dashboard</span>
                 Dashboard
             </a>
+{% if role != 'student' %}
 <a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="/reports">
 <span class="material-symbols-outlined mr-3" data-icon="analytics">analytics</span>
                 Reports
@@ -137,6 +138,7 @@
 <span class="material-symbols-outlined mr-3" data-icon="settings">settings</span>
                 Settings
             </a>
+{% endif %}
 </nav>
 <div class="px-2 pt-4 border-t border-slate-800">
 <a class="text-slate-400 hover:text-slate-100 flex items-center px-4 py-3 cursor-pointer active:opacity-80 hover:bg-slate-800/50 transition-all font-inter text-[13px] font-medium" href="#">
@@ -178,6 +180,67 @@
 <!-- Main Content -->
 <main class="lg:pl-64 min-h-screen">
 <div class="p-xl max-w-7xl mx-auto space-y-xl">
+{% if role == 'student' %}
+<!-- Student Profile Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg shadow-sm flex flex-col md:flex-row gap-lg items-center">
+    <!-- Profile Image -->
+    <div class="w-32 h-32 rounded-full overflow-hidden border-4 border-primary bg-slate-100 flex-shrink-0 flex items-center justify-center">
+        {% if student.profile_image_path %}
+        <img src="{{ student.profile_image_path }}" class="w-full h-full object-cover" alt="Student Profile">
+        {% else %}
+        <span class="text-4xl text-slate-400">🧑‍🎓</span>
+        {% endif %}
+    </div>
+    <!-- Profile Details -->
+    <div class="flex-grow text-center md:text-left space-y-2">
+        <h2 class="text-2xl font-bold text-primary">{{ student.name }}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-md text-sm text-secondary">
+            <p><span class="font-bold text-primary">USN:</span> {{ student.usn }}</p>
+            <p><span class="font-bold text-primary">Email:</span> {{ session.user_email }}</p>
+            <p><span class="font-bold text-primary">Gender:</span> {{ student.gender or 'Not Specified' }}</p>
+            <p><span class="font-bold text-primary">Status:</span> 
+                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-800">
+                    {{ student.enrollment_status|upper }}
+                </span>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Onboarding Status Summary -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+    <!-- Profile Setup -->
+    <div class="bg-white p-md rounded-xl border border-outline-variant shadow-sm flex items-center gap-md">
+        <div class="bg-green-100 text-green-600 p-3 rounded-lg">
+            <span class="material-symbols-outlined text-[24px]">task_alt</span>
+        </div>
+        <div>
+            <p class="font-bold text-primary text-sm">Profile Details</p>
+            <p class="text-xs text-secondary">Completed successfully</p>
+        </div>
+    </div>
+    <!-- Biometric Consent -->
+    <div class="bg-white p-md rounded-xl border border-outline-variant shadow-sm flex items-center gap-md">
+        <div class="bg-green-100 text-green-600 p-3 rounded-lg">
+            <span class="material-symbols-outlined text-[24px]">verified_user</span>
+        </div>
+        <div>
+            <p class="font-bold text-primary text-sm">Biometric Consent</p>
+            <p class="text-xs text-secondary">Accepted on {{ student.consent_given_at.strftime('%d %b %Y') if student.consent_given_at else 'N/A' }}</p>
+        </div>
+    </div>
+    <!-- Biometric Face Enrollment -->
+    <div class="bg-white p-md rounded-xl border border-outline-variant shadow-sm flex items-center gap-md">
+        <div class="bg-green-100 text-green-600 p-3 rounded-lg">
+            <span class="material-symbols-outlined text-[24px]">face</span>
+        </div>
+        <div>
+            <p class="font-bold text-primary text-sm">Face Enrollment</p>
+            <p class="text-xs text-secondary">Biometrics registered</p>
+        </div>
+    </div>
+</div>
+{% else %}
 <!-- Page Header -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
 <div>
@@ -477,6 +540,7 @@
 </div>
 </div>
 </div>
+{% endif %}
 </div>
 </main>
 <!-- Chatbot FAB -->
