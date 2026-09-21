@@ -453,8 +453,25 @@ def reports():
     except Exception as e:
         return f"ERROR: {str(e)}"
     
-# Removed legacy demo camera routes
+# ---------------- CCTV RECOGNITION ENGINE ----------------
 
+@app.route('/live_camera')
+def live_camera():
+    if "user_email" not in session:
+        return redirect(url_for("login"))
+    user_id = session.get('user_id')
+    user = User.query.get(user_id)
+    if not user or user.role == 'student':
+        return "Unauthorized", 403
+    return render_template('webcam.html')
+
+@app.route('/cctv_feed')
+def cctv_feed():
+    if "user_email" not in session:
+        return "Unauthorized", 403
+        
+    from core_logic.cctv_pipeline import generate_cctv_mjpeg
+    return Response(generate_cctv_mjpeg(app.app_context()), mimetype='multipart/x-mixed-replace; boundary=frame')
 # ---------------- ATTENDANCE ----------------
 
 @app.route('/students')

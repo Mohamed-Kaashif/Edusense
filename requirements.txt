@@ -7,4 +7,5 @@ Flask-SQLAlchemy
 psycopg2-binary
 pgvector
 insightface
-onnxruntime
+onnxruntimeultralytics 
+lapx
